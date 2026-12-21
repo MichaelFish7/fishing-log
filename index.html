@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cowan Creek fishing log</title>
+<meta name="claude:search" content="A phone fishing log for boat trips on a tidal estuary. You start a trip, mark each spot you anchor or drift, and log every catch, bite and blank session with one-tap species and bait buttons and a legal size check. It saves on the phone, works offline and exports trips as CSV or JSON for later analysis, like a simple angler's logbook app.">
+<meta name="theme-color" content="#0f3b4c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4efe4,#0b1d24);--card:light-dark(#fffdf8,#12303b);--ink:light-dark(#10232b,#e9f1f2);--mute:light-dark(#5a6a70,#9db3b8);
+--deep:#0f3b4c;--sand:light-dark(#e8d3a9,#3a3424);--line:light-dark(#d9cfbd,#24505e);--acc:#ff5a36;--ok:light-dark(#1d7a4a,#5fd39a);--warn:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+header{background:var(--deep);color:#f4efe4;padding:14px 16px 16px}
+header .row{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:30px;flex:1}
+header small{opacity:.8;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{font-size:24px;margin-bottom:10px}
+.card h3{font-size:19px;margin:14px 0 6px}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px;font-weight:500}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+textarea{min-height:80px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.deep{background:var(--deep);border-color:var(--deep);color:#f4efe4}
+button.big{min-height:72px;font-size:22px;font-family:"Barlow Condensed",sans-serif;letter-spacing:.3px;width:100%}
+button.link{border:0;background:none;color:var(--mute);text-decoration:underline;padding:4px;min-height:44px}
+button.danger{color:var(--warn)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border-radius:999px;font-weight:500;padding:8px 14px}
+.chips button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#f4efe4}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.actions{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin:12px 0}
+.stat{font-family:"Barlow Condensed",sans-serif;font-size:34px;line-height:1}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin:6px 0 4px}
+.stats div span{display:block;font-size:13px;color:var(--mute)}
+.mute{color:var(--mute);font-size:14px}
+.pill{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;background:var(--sand);color:var(--ink)}
+.pill.bad{background:var(--warn);color:#fff}.pill.good{background:var(--ok);color:#fff}
+ul.log{list-style:none;margin:0;padding:0}
+ul.log li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+ul.log li:first-child{border-top:0}
+ul.log li .t{font-family:"Barlow Condensed",sans-serif;font-size:20px;width:3.2em;flex:none}
+ul.log li .d{flex:1}
+.tripRow{width:100%;text-align:start;display:flex;justify-content:space-between;gap:10px;margin-bottom:8px;font-weight:500;padding:12px}
+.gps{font-size:14px;padding:8px 10px;border-radius:10px;background:var(--sand);margin-top:8px}
+.gps.bad{background:var(--warn);color:#fff}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.banner{background:var(--sand);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:15px}
+.cols{display:grid;gap:14px}
+@media(min-width:700px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}header h1{font-size:40px}}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,100vw - 16px);max-height:calc(100dvh - 16px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(5,20,26,.6)}
+dialog .in{padding:18px;overflow:auto}
+dialog .foot{position:sticky;bottom:0;background:var(--card);padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.legal{margin-top:8px;font-weight:600}
+.legal.bad{color:var(--warn)}.legal.good{color:var(--ok)}
+pre{white-space:pre-wrap;font-size:13px;max-height:200px;overflow:auto;background:var(--bg);padding:10px;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:start;padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
+</style>
+</head>
+<body>
+<header><div class="row"><h1>Cowan Creek fishing log</h1><small id="clock"></small></div></header>
+<main id="app"><p>Loading your log…</p></main>
+<dialog id="dlg"><form method="dialog" id="dlgForm"><div class="in" id="dlgBody"></div><div class="foot" id="dlgFoot"></div></form></dialog>
+
+<script>
+{
+// ---------- reference data ----------
+const SPECIES=["Bream","Dusky flathead","Sand whiting","Tailor","Mulloway","Kingfish","Squid","Garfish","Yellowtail","Mullet"];
+// NSW DPIRD saltwater limits, checked Dec 2026 (page updated Jan 2026). min/max in cm, bag per person per day.
+const LIMITS={
+ "Bream":{min:25,bag:10,note:"Bream and tarwhine combined bag 10"},
+ "Dusky flathead":{min:36,max:70,bag:5,note:"Slot 36 to 70 cm"},
+ "Sand whiting":{min:27,bag:20,note:"Whiting combined bag 20"},
+ "Tailor":{min:30,bag:10},
+ "Mulloway":{min:70,bag:1,note:"Boat limit 2 with two or more anglers"},
+ "Kingfish":{min:65,bag:5},
+ "Squid":{bag:20,note:"Squid and cuttlefish combined bag 20"},
+ "Garfish":{bag:20},
+ "Yellowtail":{bag:50,note:"Baitfish bag 50, shared with jack mackerel"},
+ "Mullet":{min:30,bag:20,note:"Sea mullet 30 cm; poddy mullet under 15 cm are live bait only, bag 20"}
+};
+const BAITS=["Pilchard","Squid","Live yellowtail","Prawn","Soft plastic","Other"];
+const FATES=["Released","Kept","Live bait"];
+const TECH=["Anchored bait","Drifting","Lure casting","Trolling"];
+const STRUCT=["Rock wall","Weed bed","Sand flat","Drop-off","Mangroves","Moorings","Oyster lease"];
+const CLARITY=["Clear","Slightly dirty","Dirty"];
+const SURFACE=["Bait schools","Birds working","Nothing"];
+const TRAFFIC=["Quiet","Moderate","Busy"];
+const METHODS=["Boat","Kayak","Shore"];
+const RIGS=["Running sinker","Unweighted","Paternoster","Jighead"];
+const BITEDEPTH=["Bottom","Mid-water","Surface"];
+const KEY="cowanLog.v1";
+
+// ---------- storage ----------
+let S={trips:[],favs:[],ver:1};
+let memOnly=false;
+try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){memOnly=true}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){memOnly=true}};
+try{navigator.storage?.persist?.().then(ok=>{persisted=ok;if(view==='home')render()})}catch(e){}
+let persisted=null;
+try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!location.hostname.endsWith('claude.ai')&&!location.hostname.endsWith('claudeusercontent.com'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+
+// ---------- helpers ----------
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const now=()=>new Date().toISOString();
+const hm=iso=>iso?new Date(iso).toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
+const day=iso=>new Date(iso).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const mins=(a,b)=>Math.round(((b?new Date(b):new Date())-new Date(a))/60000);
+const dur=m=>m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0');
+const trip=()=>S.trips.find(t=>!t.end);
+const openSpot=t=>t&&t.spots.find(s=>!s.end);
+const chips=(name,list,sel,multi)=>`<div class="chips" data-chips="${name}" data-multi="${multi?1:0}">`+list.map(v=>`<button type="button" data-v="${esc(v)}" aria-pressed="${multi?(sel||[]).includes(v):sel===v}">${esc(v)}</button>`).join('')+`</div>`;
+const fishCount=s=>s.events.filter(e=>e.type==='catch').length;
+
+// ---------- GPS ----------
+let gpsState={msg:'',bad:false};
+function getPos(){
+ return new Promise(res=>{
+  if(!navigator.geolocation)return res(null);
+  try{navigator.geolocation.getCurrentPosition(p=>res({lat:+p.coords.latitude.toFixed(6),lon:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy)}),()=>res(null),{enableHighAccuracy:true,timeout:20000,maximumAge:15000})}catch(e){res(null)}
+ });
+}
+function stamp(obj,after){
+ gpsState={msg:'Getting GPS fix…',bad:false};
+ getPos().then(p=>{
+  if(p){Object.assign(obj,p);gpsState={msg:`GPS ±${p.acc} m`,bad:false}}
+  else gpsState={msg:'No GPS here. Type the position in the spot details, or pick a saved spot.',bad:true};
+  save();after&&after();render();
+ });
+}
+
+// ---------- sun & moon (no network needed) ----------
+function sunTimes(date,lat,lon){
+ const rad=Math.PI/180,d=new Date(date);const J=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000+2440587.5;
+ const n=Math.ceil(J-2451545+0.0008);const Js=2451545.0009-lon/360+n;
+ const M=(357.5291+0.98560028*(Js-2451545))%360;const C=1.9148*Math.sin(M*rad)+0.02*Math.sin(2*M*rad)+0.0003*Math.sin(3*M*rad);
+ const L=(M+102.9372+C+180)%360;const Jt=Js+0.0053*Math.sin(M*rad)-0.0069*Math.sin(2*L*rad);
+ const dec=Math.asin(Math.sin(L*rad)*Math.sin(23.44*rad));
+ const cosw=(Math.sin(-0.833*rad)-Math.sin(lat*rad)*Math.sin(dec))/(Math.cos(lat*rad)*Math.cos(dec));
+ if(cosw<-1||cosw>1)return null;const w=Math.acos(cosw)/rad;
+ const toD=j=>new Date((j-2440587.5)*86400000);
+ return{rise:toD(Jt-w/360),set:toD(Jt+w/360)};
+}
+function moon(date){
+ const P=29.530588853,age=(((new Date(date)-Date.UTC(2000,0,6,18,14))/86400000)%P+P)%P;
+ const illum=Math.round((1-Math.cos(2*Math.PI*age/P))/2*100);
+ const names=["New moon","Waxing crescent","First quarter","Waxing gibbous","Full moon","Waning gibbous","Last quarter","Waning crescent"];
+ return{age:+age.toFixed(1),illum,phase:names[Math.round(age/P*8)%8]};
+}
+function derive(s){
+ const lat=s.lat??-33.65,lon=s.lon??151.16;const t=new Date(s.start);
+ const st=sunTimes(t,lat,lon)||{};const m=moon(t);
+ const fromRise=st.rise?Math.round((t-st.rise)/60000):null,toSet=st.set?Math.round((st.set-t)/60000):null;
+ s.cond=Object.assign(s.cond||{},{sunrise:st.rise?.toISOString(),sunset:st.set?.toISOString(),minFromSunrise:fromRise,minToSunset:toSet,
+  lowLight:fromRise!=null&&(Math.abs(fromRise)<=90||Math.abs(toSet)<=90),moonPhase:m.phase,moonIllum:m.illum,moonAge:m.age,
+  month:t.getMonth()+1,weekday:t.toLocaleDateString('en-AU',{weekday:'short'}),effortMin:s.end?mins(s.start,s.end):null,positionGuessed:s.lat==null});
+}
+
+// ---------- weather fill (needs signal; stored once, never re-fetched) ----------
+async function fillWeather(t){
+ const todo=t.spots.filter(s=>s.lat!=null&&!(s.cond&&s.cond.wx));
+ if(!todo.length)return 0;let n=0;
+ for(const s of todo){
+  const d=new Date(s.start);const ymd=x=>x.toLocaleDateString('en-CA',{timeZone:'Australia/Sydney'});
+  const from=new Date(d-7*86400000);
+  const ageDays=(Date.now()-d)/86400000;
+  const base=ageDays>80?'https://archive-api.open-meteo.com/v1/archive':'https://api.open-meteo.com/v1/forecast';
+  const url=`${base}?latitude=${s.lat}&longitude=${s.lon}&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,precipitation&start_date=${ymd(from)}&end_date=${ymd(d)}&timezone=UTC`;
+  try{
+   const r=await fetch(url);if(!r.ok)continue;const j=await r.json();const h=j.hourly;
+   const tt=h.time.map(x=>Date.parse(x+'Z'));let i=0;while(i<tt.length-1&&tt[i+1]<=d)i++;
+   const sum=hrs=>+h.precipitation.slice(Math.max(0,i-hrs+1),i+1).reduce((a,b)=>a+(b||0),0).toFixed(1);
+   s.cond=Object.assign(s.cond||{},{wx:{source:'Open-Meteo',fetched:now(),airTemp:h.temperature_2m[i],pressure:h.pressure_msl[i],pressure24hChange:i>=24?+(h.pressure_msl[i]-h.pressure_msl[i-24]).toFixed(1):null,
+    windKmh:h.wind_speed_10m[i],gustKmh:h.wind_gusts_10m[i],windDir:h.wind_direction_10m[i],cloud:h.cloud_cover[i],rain24h:sum(24),rain72h:sum(72),rain7d:sum(168)}});
+   n++;
+  }catch(e){break}
+ }
+ save();return n;
+}
+async function autoFill(){if(!navigator.onLine)return;let n=0;for(const t of S.trips.filter(t=>t.end))n+=await fillWeather(t);if(n)render()}
+
+// ---------- legal size ----------
+function legal(sp,len,t,fate){
+ const L=LIMITS[sp];if(!L)return{ok:true,msg:''};
+ const out=[];let ok=true;
+ if(len){if(L.min&&len<L.min){ok=false;out.push(`Under the ${L.min} cm minimum`)}if(L.max&&len>L.max){ok=false;out.push(`Over the ${L.max} cm maximum`)}}
+ if(ok&&len&&(L.min||L.max))out.push(L.max?`Legal (${L.min} to ${L.max} cm)`:`Legal (min ${L.min} cm)`);
+ if(!L.min&&!L.max)out.push('No size limit');
+ const kept=t?t.spots.flatMap(s=>s.events).filter(e=>e.type==='catch'&&e.species===sp&&e.fate!=='Released').length:0;
+ if(L.bag){const k=kept+(fate&&fate!=='Released'?1:0);if(k>L.bag){ok=false;out.push(`Over your bag of ${L.bag} (${k} kept)`)}else out.push(`${k} of ${L.bag} in your bag`)}
+ return{ok,msg:out.join(' · '),note:L.note||''};
+}
+
+// ---------- views ----------
+let view='home',viewTrip=null;
+function render(){
+ const t=trip();
+ if(view==='home'&&t)view='trip';
+ if(view==='trip'&&!t)view='home';
+ $('app').innerHTML=view==='trip'?tripView(t):view==='detail'?detailView(S.trips.find(x=>x.id===viewTrip)):homeView();
+}
+function homeView(){
+ const last=S.trips.slice().reverse();
+ const totalFish=S.trips.reduce((a,t)=>a+t.spots.reduce((b,s)=>b+fishCount(s),0),0);
+ const draft=S.draft||{method:'Boat',launch:'Apple Tree Bay',anglers:1,targets:[]};
+ return `${memOnly?'<div class="banner">This browser won’t let the log save. Anything you enter is lost when you close it. Use the installed app link for real trips.</div>':''}
+ <div class="cols"><section class="card"><h2>Start a trip</h2>
+  <label>How are you fishing?</label>${chips('d.method',METHODS,draft.method)}
+  <div class="grid2"><div><label for="dLaunch">Launch point</label><input id="dLaunch" data-d="launch" value="${esc(draft.launch)}"></div>
+  <div><label for="dAnglers">Anglers on board</label><input id="dAnglers" data-d="anglers" type="number" inputmode="numeric" min="1" max="8" value="${esc(draft.anglers)}"></div></div>
+  <label>Target species (optional)</label>${chips('d.targets',SPECIES,draft.targets,true)}
+  <div style="margin-top:16px"><button class="big pri" data-act="startTrip">Start trip</button></div>
+  <p class="mute">Stamps the time now. Then tap New spot each time you anchor or start a drift.</p></section>
+ <section class="card"><h2>Your trips</h2>
+  <div class="stats"><div><b class="stat">${S.trips.length}</b><span>trips</span></div><div><b class="stat">${S.trips.reduce((a,t)=>a+t.spots.length,0)}</b><span>spot sessions</span></div><div><b class="stat">${totalFish}</b><span>fish</span></div></div>
+  ${last.length?last.map(t=>`<button class="tripRow" data-act="openTrip" data-id="${t.id}"><span>${esc(day(t.start))}<br><span class="mute">${t.spots.length} spots · ${dur(mins(t.start,t.end))}</span></span><span>${t.spots.reduce((a,s)=>a+fishCount(s),0)} fish</span></button>`).join(''):'<p class="mute">No trips yet. Blank trips are worth logging too: they tell the model where fish weren’t.</p>'}
+ </section></div>
+ <section class="card"><h2>Back up and export</h2>
+  <p class="mute">The log lives on this phone. ${persisted===true?'Chrome has agreed to keep it, but':'Phones can clear website storage, so'} export a backup after each trip. CSV opens in Excel or Google Sheets; JSON is the full record for the AI later and for restoring.</p>
+  <div class="grid3"><button data-act="exp" data-k="catches">Catches CSV</button><button data-act="exp" data-k="spots">Spots CSV</button><button data-act="exp" data-k="json">Full backup JSON</button></div>
+  <label for="imp">Restore or merge a backup</label><input id="imp" type="file" accept=".json,application/json">
+  <p class="mute">Saved spots: ${S.favs.length?S.favs.map(f=>esc(f.name)).join(', '):'none yet'}.</p>
+ </section>`;
+}
+function tripView(t){
+ const s=openSpot(t);const ev=t.spots.flatMap(x=>x.events.map(e=>({...e,spot:x.name}))).reverse();
+ const fish=ev.filter(e=>e.type==='catch').length,bites=ev.filter(e=>e.type==='bite').length;
+ const left=s?`<section class="card"><h2>${esc(s.name||'Spot '+t.spots.length)}</h2>
+   <div class="stats"><div><b class="stat">${dur(mins(s.start))}</b><span>here since ${hm(s.start)}</span></div><div><b class="stat">${fishCount(s)}</b><span>fish here</span></div><div><b class="stat">${s.events.length-fishCount(s)}</b><span>bites</span></div></div>
+   <div class="gps ${gpsState.bad&&s.lat==null?'bad':''}">${s.lat!=null?`Position ${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}${s.acc?` ±${s.acc} m`:''}`:esc(gpsState.msg||'No position yet')}</div>
+   <div class="actions"><button class="big pri" data-act="catch">Fish caught</button><button class="big deep" data-act="bite">Bite</button></div>
+   <details ${s.detailsOpen?'open':''} data-act-toggle="1"><summary>Spot details (fill once per spot)</summary>${spotForm(s)}</details>
+   <div class="grid2" style="margin-top:12px"><button data-act="newSpot">Move to new spot</button><button data-act="endSpot">Stop fishing here</button></div></section>`
+  :`<section class="card"><h2>${t.spots.length?'Between spots':'Ready to fish'}</h2><p class="mute">Tap when the anchor goes down or the drift starts. GPS and time are stamped for you.</p>
+   <button class="big pri" data-act="newSpot">New spot</button></section>`;
+ return `<div class="cols">${left}
+ <section class="card"><h2>Trip · ${esc(t.method)} from ${esc(t.launch)}</h2>
+  <div class="stats"><div><b class="stat">${dur(mins(t.start))}</b><span>since ${hm(t.start)}</span></div><div><b class="stat">${t.spots.length}</b><span>spots</span></div><div><b class="stat">${fish}</b><span>fish</span></div><div><b class="stat">${bites}</b><span>bites</span></div></div>
+  <h3>Log</h3>${ev.length?`<ul class="log">${ev.map(eventRow).join('')}</ul>`:'<p class="mute">Nothing yet. A blank spot still counts.</p>'}
+  <div style="margin-top:14px"><button class="big" data-act="endTrip">End trip</button></div></section></div>`;
+}
+function eventRow(e){
+ const lg=e.type==='catch'?legal(e.species,e.length):null;
+ return `<li><span class="t">${hm(e.time)}</span><span class="d">${e.type==='catch'?`<b>${esc(e.species||'Unknown')}</b>${e.length?` ${esc(e.length)} cm`:''} · ${esc(e.fate||'')}${lg&&!lg.ok&&e.length?' <span class="pill bad">size</span>':''}`:'<b>Bite / dropped</b>'}<br><span class="mute">${esc(e.bait||'')}${e.spot?' · '+esc(e.spot):''}</span></span><button class="link" data-act="editEv" data-id="${e.id}">Edit</button></li>`;
+}
+function spotForm(s){
+ return `<label for="sName">Spot name</label><input id="sName" list="favList" data-s="name" value="${esc(s.name||'')}" placeholder="e.g. Smiths Creek mouth">
+ <datalist id="favList">${S.favs.map(f=>`<option value="${esc(f.name)}">`).join('')}</datalist>
+ <label>Technique</label>${chips('s.technique',TECH,s.technique)}
+ <label>Structure (pick all that apply)</label>${chips('s.structure',STRUCT,s.structure,true)}
+ <div class="grid2"><div><label for="sDepth">Depth (m, sounder)</label><input id="sDepth" data-s="depth" type="number" inputmode="decimal" step="0.1" value="${esc(s.depth??'')}"></div>
+ <div><label for="sWT">Water temp (°C, sounder)</label><input id="sWT" data-s="waterTemp" type="number" inputmode="decimal" step="0.1" value="${esc(s.waterTemp??'')}"></div></div>
+ <label>Water clarity</label>${chips('s.clarity',CLARITY,s.clarity)}
+ <label>Surface activity</label>${chips('s.surface',SURFACE,s.surface,true)}
+ <label>Boat traffic</label>${chips('s.traffic',TRAFFIC,s.traffic)}
+ <div class="grid2"><div><label for="sLat">Latitude</label><input id="sLat" data-s="lat" type="number" inputmode="decimal" step="0.00001" value="${esc(s.lat??'')}"></div>
+ <div><label for="sLon">Longitude</label><input id="sLon" data-s="lon" type="number" inputmode="decimal" step="0.00001" value="${esc(s.lon??'')}"></div></div>
+ <div class="grid2" style="margin-top:10px"><button type="button" data-act="regps">Re-read GPS</button><button type="button" data-act="fav">Save as favourite spot</button></div>`;
+}
+function detailView(t){
+ if(!t){view='home';return homeView()}
+ return `<button class="link" data-act="home">← All trips</button>
+ <section class="card"><h2>${esc(day(t.start))}</h2><p class="mute">${esc(t.method)} from ${esc(t.launch)} · ${hm(t.start)} to ${hm(t.end)} · ${esc(t.anglers)} angler(s)${t.rating?` · rated ${t.rating} of 5`:''}${t.targets?.length?` · after ${esc(t.targets.join(', '))}`:''}</p>${t.notes?`<p>${esc(t.notes)}</p>`:''}
+ ${t.spots.map(s=>{const c=s.cond||{},w=c.wx;return `<h3>${esc(s.name||'Unnamed spot')} · ${hm(s.start)} to ${hm(s.end)}</h3>
+  <p class="mute">${fishCount(s)} fish, ${s.events.length-fishCount(s)} bites in ${dur(mins(s.start,s.end))} · ${esc([s.technique,(s.structure||[]).join('/'),s.depth!=null&&s.depth!==''?s.depth+' m':'',s.waterTemp?s.waterTemp+' °C water':'',s.clarity].filter(Boolean).join(' · '))}<br>
+  ${esc(c.moonPhase||'')} ${c.moonIllum!=null?c.moonIllum+'%':''} · ${c.minFromSunrise!=null?(c.minFromSunrise<0?-c.minFromSunrise+' min before sunrise':c.minFromSunrise+' min after sunrise'):''}
+  ${w?`<br>${w.airTemp} °C air · wind ${w.windKmh} km/h from ${w.windDir}° · ${w.pressure} hPa (${w.pressure24hChange>0?'+':''}${w.pressure24hChange} in 24 h) · rain 72 h ${w.rain72h} mm`:'<br>Weather fills in when the phone has signal.'}
+  <br>Tide: not filled yet (prototype)</p>
+  ${s.events.length?`<ul class="log">${s.events.map(eventRow).join('')}</ul>`:''}`}).join('')||'<p class="mute">No spots logged.</p>'}
+ <div class="grid2" style="margin-top:16px"><button data-act="fillWx" data-id="${t.id}">Fill weather now</button><button class="danger" data-act="delTrip" data-id="${t.id}">Delete trip</button></div></section>`;
+}
+
+// ---------- catch dialog ----------
+let dlgCtx=null;
+function openDialog(body,foot,ctx){dlgCtx=ctx;$('dlgBody').innerHTML=body;$('dlgFoot').innerHTML=foot;try{$('dlg').showModal()}catch(e){$('dlg').setAttribute('open','')}}
+function closeDialog(){try{$('dlg').close()}catch(e){$('dlg').removeAttribute('open')}dlgCtx=null;render()}
+function catchDialog(e,isNew){
+ const t=trip()||S.trips.find(x=>x.spots.some(s=>s.events.includes(e)));
+ const body=e.type==='bite'?`<h2>Bite or dropped fish</h2><label>Bait or lure</label>${chips('e.bait',BAITS,e.bait)}<label for="eNote">Note</label><input id="eNote" data-e="note" value="${esc(e.note||'')}">`
+ :`<h2>Fish caught · ${hm(e.time)}</h2><label>Species</label>${chips('e.species',SPECIES,e.species)}
+  <div class="grid2"><div><label for="eLen">Length (cm)</label><input id="eLen" data-e="length" type="number" inputmode="decimal" step="0.5" value="${esc(e.length??'')}"></div>
+  <div><label for="eWt">Weight (kg, optional)</label><input id="eWt" data-e="weight" type="number" inputmode="decimal" step="0.05" value="${esc(e.weight??'')}"></div></div>
+  <div id="legal" class="legal"></div>
+  <label>What happened to it</label>${chips('e.fate',FATES,e.fate)}
+  <label>Bait or lure</label>${chips('e.bait',BAITS,e.bait)}
+  <details><summary>More detail</summary><label for="eLure">Lure detail</label><input id="eLure" data-e="lureDetail" value="${esc(e.lureDetail||'')}" placeholder='e.g. 3" paddle tail, 1/8 oz'>
+  <label>Rig</label>${chips('e.rig',RIGS,e.rig)}<label>Depth of bite</label>${chips('e.biteDepth',BITEDEPTH,e.biteDepth)}
+  <label for="eNote">Note</label><input id="eNote" data-e="note" value="${esc(e.note||'')}"></details>`;
+ openDialog(body,`${isNew?'':'<button type="button" class="danger" data-act="delEv">Delete</button>'}<button type="button" data-act="cancelEv">${isNew?'Discard':'Close'}</button><button type="button" class="pri" data-act="saveEv">Save</button>`,{e,isNew,t});
+ showLegal();
+}
+function showLegal(){
+ const c=dlgCtx;if(!c||!c.e||c.e.type!=='catch'||!$('legal'))return;
+ const sp=c.e.species;if(!sp){$('legal').textContent='';return}
+ const others=c.isNew?c.t:{spots:c.t.spots.map(s=>({events:s.events.filter(x=>x!==c.e)}))};
+ const r=legal(sp,+c.e.length||0,others,c.e.fate);
+ $('legal').className='legal '+(r.ok?'good':'bad');$('legal').textContent=r.msg+(r.note?' · '+r.note:'');
+}
+
+// ---------- export ----------
+const csvCell=v=>{v=v==null?'':Array.isArray(v)?v.join('|'):String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function spotRow(t,s){const c=s.cond||{},w=c.wx||{};return{trip_id:t.id,trip_start:t.start,method:t.method,launch:t.launch,anglers:t.anglers,trip_rating:t.rating,spot_id:s.id,spot_name:s.name,spot_start:s.start,spot_end:s.end,effort_min:s.end?mins(s.start,s.end):'',lat:s.lat,lon:s.lon,gps_acc_m:s.acc,technique:s.technique,structure:s.structure,depth_m:s.depth,water_temp_c:s.waterTemp,clarity:s.clarity,surface:s.surface,traffic:s.traffic,fish_count:fishCount(s),bite_count:s.events.length-fishCount(s),min_from_sunrise:c.minFromSunrise,min_to_sunset:c.minToSunset,moon_phase:c.moonPhase,moon_illum_pct:c.moonIllum,month:c.month,weekday:c.weekday,air_temp_c:w.airTemp,pressure_hpa:w.pressure,pressure_24h_change:w.pressure24hChange,wind_kmh:w.windKmh,gust_kmh:w.gustKmh,wind_dir_deg:w.windDir,cloud_pct:w.cloud,rain_24h_mm:w.rain24h,rain_72h_mm:w.rain72h,rain_7d_mm:w.rain7d,tide_stage:c.tideStage,tide_height_m:c.tideHeight}}
+function toCSV(rows){if(!rows.length)return'';const k=Object.keys(rows[0]);return k.join(',')+'\n'+rows.map(r=>k.map(x=>csvCell(r[x])).join(',')).join('\n')}
+function exportText(kind){
+ if(kind==='json')return JSON.stringify({app:'cowan-creek-fishing-log',schema:1,exported:now(),trips:S.trips,favourites:S.favs},null,1);
+ const rows=[];
+ for(const t of S.trips)for(const s of t.spots){
+  if(kind==='spots')rows.push(spotRow(t,s));
+  else for(const e of s.events)rows.push({event_type:e.type,event_time:e.time,species:e.species,length_cm:e.length,weight_kg:e.weight,fate:e.fate,bait:e.bait,lure_detail:e.lureDetail,rig:e.rig,bite_depth:e.biteDepth,legal:e.type==='catch'&&e.species?legal(e.species,+e.length||0).ok:'',event_lat:e.lat,event_lon:e.lon,note:e.note,...spotRow(t,s)});
+ }
+ return toCSV(rows);
+}
+let downloads=null;try{window.claude?.use?.('downloads').then(d=>downloads=d).catch(()=>{})}catch(e){}
+async function doExport(kind){
+ const txt=exportText(kind);const stampd=new Date().toLocaleDateString('en-CA');
+ const fn=`fishing-${kind}-${stampd}.${kind==='json'?'json':'csv'}`;
+ if(!txt){openDialog('<h2>Nothing to export yet</h2><p>Log a trip first.</p>','<button class="pri" data-act="close" type="button">OK</button>');return}
+ let saved=false;
+ if(downloads){try{await downloads.save({filename:fn,data:txt});saved=true}catch(e){}}
+ else{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:kind==='json'?'application/json':'text/csv'}));a.download=fn;document.body.append(a);a.click();a.remove();saved=true}catch(e){}}
+ openDialog(`<h2>${esc(fn)}</h2><p class="mute">${saved?'Saved to your downloads. If nothing appeared, copy it below instead.':'Your browser blocked the file. Copy the text below and paste it into an email or note to yourself.'}</p><pre id="expTxt">${esc(txt.slice(0,4000))}${txt.length>4000?'\n…':''}</pre>`,
+  `<button type="button" data-act="copy" data-k="${kind}">Copy all</button><button type="button" class="pri" data-act="close">Done</button>`);
+}
+
+// ---------- events ----------
+function setPath(path,v,multi){
+ const [o,k]=path.split('.');const t=trip();const s=openSpot(t);
+ const target=o==='d'?(S.draft=S.draft||{method:'Boat',launch:'Apple Tree Bay',anglers:1,targets:[]}):o==='s'?s:o==='e'?dlgCtx?.e:null;
+ if(!target)return;
+ if(multi){const a=target[k]=target[k]||[];const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}else target[k]=target[k]===v?null:v;
+ if(o!=='e')save();
+}
+document.addEventListener('click',async ev=>{
+ const chip=ev.target.closest('[data-chips] button');
+ if(chip){ev.preventDefault();const g=chip.parentElement,multi=g.dataset.multi==='1';setPath(g.dataset.chips,chip.dataset.v,multi);
+  if(!multi)g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===chip&&b.getAttribute('aria-pressed')!=='true'));
+  else chip.setAttribute('aria-pressed',chip.getAttribute('aria-pressed')!=='true');
+  if(g.dataset.chips==='e.species'&&dlgCtx&&dlgCtx.e.species==='Yellowtail'&&!dlgCtx.e.fate){dlgCtx.e.fate='Live bait';g.closest('form').querySelectorAll('[data-chips="e.fate"] button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==='Live bait'))}
+  showLegal();return}
+ const b=ev.target.closest('[data-act]');if(!b||b.tagName==='DETAILS')return;
+ const act=b.dataset.act;let t=trip();let s=openSpot(t);
+ if(act==='startTrip'){const d=S.draft||{};const nt={id:uid(),start:now(),end:null,method:d.method||'Boat',launch:d.launch||'Apple Tree Bay',anglers:+d.anglers||1,targets:d.targets||[],spots:[]};S.trips.push(nt);S.draft={method:nt.method,launch:nt.launch,anglers:nt.anglers,targets:[]};save();view='trip';render()}
+ else if(act==='newSpot'){if(s){s.end=now();derive(s)}const prev=s;const ns={id:uid(),start:now(),end:null,lat:null,lon:null,events:[],technique:prev?.technique||null,structure:[],detailsOpen:false,cond:{}};t.spots.push(ns);save();render();stamp(ns,()=>{matchFav(ns);derive(ns)})}
+ else if(act==='endSpot'){s.end=now();derive(s);save();render()}
+ else if(act==='regps'){stamp(s,()=>derive(s))}
+ else if(act==='fav'){if(!s.name||s.lat==null){openDialog('<h2>Name it first</h2><p>Give the spot a name and make sure it has a position, then save it as a favourite.</p>','<button type="button" class="pri" data-act="close">OK</button>');return}S.favs=S.favs.filter(f=>f.name!==s.name);S.favs.push({name:s.name,lat:s.lat,lon:s.lon});save();b.textContent='Saved ✓'}
+ else if(act==='catch'||act==='bite'){const e={id:uid(),type:act,time:now(),lat:s.lat,lon:s.lon,bait:lastBait(t),fate:act==='catch'?'Released':null};getPos().then(p=>{if(p){e.lat=p.lat;e.lon=p.lon;save()}});catchDialog(e,true)}
+ else if(act==='saveEv'){const c=dlgCtx;readDlg();if(c.e.type==='catch'&&c.e.fate&&c.e.fate!=='Released'&&c.e.species&&!b.dataset.sure){const r=legal(c.e.species,+c.e.length||0,c.isNew?c.t:{spots:c.t.spots.map(x=>({events:x.events.filter(y=>y!==c.e)}))},c.e.fate);if(!r.ok){$('legal').textContent='Check before keeping: '+r.msg+'. Tap Save again to log it anyway.';b.dataset.sure=1;b.textContent='Save anyway';return}}
+  if(c.isNew){(openSpot(c.t)||c.t.spots[c.t.spots.length-1]).events.push(c.e)}save();closeDialog()}
+ else if(act==='cancelEv'||act==='close'){closeDialog()}
+ else if(act==='delEv'){const c=dlgCtx;for(const x of c.t.spots)x.events=x.events.filter(y=>y!==c.e);save();closeDialog()}
+ else if(act==='editEv'){const all=S.trips.flatMap(x=>x.spots.flatMap(y=>y.events));const e=all.find(x=>x.id===b.dataset.id);if(e)catchDialog(e,false)}
+ else if(act==='endTrip'){openDialog(`<h2>End trip</h2><p class="mute">${s?'Your current spot will be closed too. ':''}Rate the day and add anything worth remembering.</p><label>Overall rating</label>${chips('x.rating',['1','2','3','4','5'],null)}<label for="tNotes">Notes</label><textarea id="tNotes" placeholder="e.g. Lots of baitfish near the moorings"></textarea>`,`<button type="button" data-act="close">Keep fishing</button><button type="button" class="pri" data-act="confirmEnd">End trip</button>`,{rating:null})}
+ else if(act==='confirmEnd'){const r=$('dlgBody').querySelector('[data-chips="x.rating"] [aria-pressed=true]');t.rating=r?+r.dataset.v:null;t.notes=$('tNotes').value.trim();if(s)s.end=now();t.spots.forEach(derive);t.end=now();save();view='detail';viewTrip=t.id;closeDialog();fillWeather(t).then(n=>n&&render())}
+ else if(act==='openTrip'){view='detail';viewTrip=b.dataset.id;render();scrollTo(0,0)}
+ else if(act==='home'){view='home';render()}
+ else if(act==='fillWx'){const tt=S.trips.find(x=>x.id===b.dataset.id);b.textContent='Fetching…';const n=await fillWeather(tt);b.textContent=n?`Filled ${n} spot(s)`:'No signal or nothing to fill';if(n)setTimeout(render,800)}
+ else if(act==='delTrip'){openDialog('<h2>Delete this trip?</h2><p>This removes it from the phone. Export a backup first if you might want it.</p>',`<button type="button" data-act="close">Keep it</button><button type="button" class="pri" data-act="reallyDel" data-id="${b.dataset.id}">Delete</button>`)}
+ else if(act==='reallyDel'){S.trips=S.trips.filter(x=>x.id!==b.dataset.id);save();view='home';closeDialog()}
+ else if(act==='exp'){doExport(b.dataset.k)}
+ else if(act==='copy'){try{await navigator.clipboard.writeText(exportText(b.dataset.k));b.textContent='Copied ✓'}catch(e){b.textContent='Copy blocked'}}
+});
+// chip clicks inside the end-trip dialog (x.*) are visual only
+document.addEventListener('toggle',ev=>{if(ev.target.matches?.('details[data-act-toggle]')){const s=openSpot(trip());if(s){s.detailsOpen=ev.target.open;save()}}},true);
+function readDlg(){const c=dlgCtx;if(!c)return;$('dlgBody').querySelectorAll('[data-e]').forEach(i=>{const k=i.dataset.e;c.e[k]=i.type==='number'?(i.value===''?null:+i.value):i.value.trim()||null})}
+document.addEventListener('input',ev=>{
+ const i=ev.target;
+ if(i.dataset.d){S.draft=S.draft||{};S.draft[i.dataset.d]=i.value;save()}
+ else if(i.dataset.s){const s=openSpot(trip());if(!s)return;const k=i.dataset.s;s[k]=i.type==='number'?(i.value===''?null:+i.value):i.value;if(k==='name')matchFav(s,true);save()}
+ else if(i.dataset.e){readDlg();showLegal()}
+});
+document.addEventListener('change',ev=>{
+ if(ev.target.id!=='imp'||!ev.target.files[0])return;
+ ev.target.files[0].text().then(txt=>{const j=JSON.parse(txt);let n=0;for(const t of j.trips||[])if(!S.trips.some(x=>x.id===t.id)){S.trips.push(t);n++}
+  for(const f of j.favourites||[])if(!S.favs.some(x=>x.name===f.name))S.favs.push(f);S.trips.sort((a,b)=>a.start<b.start?-1:1);save();render();
+  openDialog(`<h2>Restored</h2><p>Added ${n} trip(s). Trips already on the phone were left as they were.</p>`,'<button type="button" class="pri" data-act="close">OK</button>')})
+ .catch(()=>openDialog('<h2>That file didn’t load</h2><p>Pick a Full backup JSON exported from this app.</p>','<button type="button" class="pri" data-act="close">OK</button>'));
+});
+function matchFav(s,byName){
+ if(byName){const f=S.favs.find(f=>f.name===s.name);if(f&&s.lat==null){s.lat=f.lat;s.lon=f.lon;s.posFromFav=true}return}
+ if(s.lat==null||s.name)return;let best=null,bd=1e9;
+ for(const f of S.favs){const d=Math.hypot((f.lat-s.lat)*111000,(f.lon-s.lon)*93000);if(d<bd){bd=d;best=f}}
+ if(best&&bd<150)s.name=best.name;
+}
+function lastBait(t){const e=t.spots.flatMap(s=>s.events).filter(e=>e.bait).pop();return e?e.bait:null}
+$('dlg').addEventListener('close',()=>{if(dlgCtx||$('app'))setTimeout(()=>{dlgCtx=null},0)});
+const tick=()=>{$('clock').textContent=new Date().toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit',hour12:false})+(navigator.onLine?'':' · offline')};
+setInterval(()=>{tick();if(view==='trip'&&!$('dlg').open&&!document.activeElement?.matches('input,textarea'))render()},30000);
+addEventListener('online',()=>{tick();autoFill()});addEventListener('offline',tick);
+tick();render();autoFill();
+}
+</script>
+</body>
+</html>
