@@ -1,5 +1,5 @@
 // Offline cache for the fishing log. Bump VERSION when any file changes.
-const VERSION = 'fishlog-v1';
+const VERSION = 'fishlog-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -12,10 +12,16 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   // Weather API calls always go to the network.
   if (url.hostname.endsWith('open-meteo.com')) return;
-  // App files and fonts: cache first, refresh in the background.
+  // Network first with a short timeout, so updates arrive as soon as there is signal;
+  // fall back to the cached copy when offline.
   e.respondWith(caches.open(VERSION).then(async c => {
-    const hit = await c.match(e.request, {ignoreSearch: true});
-    const net = fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; }).catch(() => hit);
-    return hit || net;
+    const cached = () => c.match(e.request, {ignoreSearch: true});
+    try {
+      const r = await Promise.race([fetch(e.request), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 4000))]);
+      if (r.ok || r.type === 'opaque') c.put(e.request, r.clone());
+      return r;
+    } catch (err) {
+      return (await cached()) || Response.error();
+    }
   }));
 });

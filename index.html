@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cowan Creek fishing log</title>
-<meta name="claude:search" content="A phone fishing log for boat trips on a tidal estuary. You start a trip, mark each spot you anchor or drift, and log every catch, bite and blank session with one-tap species and bait buttons and a legal size check. It saves on the phone, works offline and exports trips as CSV or JSON for later analysis, like a simple angler's logbook app.">
+<meta name="claude:search" content="A phone fishing log for boat trips on a tidal estuary. You start a trip, mark each spot you anchor or drift, and log every catch, bite and blank session with one-tap species and bait buttons and a legal size check. A menu leads to past trips, a size and bag limits table, a stats page with personal bests and catch rates, and CSV or JSON backup, like a simple angler's logbook app.">
 <meta name="theme-color" content="#0f3b4c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -70,10 +70,27 @@ pre{white-space:pre-wrap;font-size:13px;max-height:200px;overflow:auto;backgroun
 table{width:100%;border-collapse:collapse;font-size:14px}
 td,th{text-align:start;padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
+.menuBtn{background:transparent;color:#f4efe4;border-color:rgba(244,239,228,.5)}
+@media(max-width:420px){header h1{font-size:25px}}
+nav#menu[hidden]{display:none}
+nav#menu{max-width:1100px;margin:12px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+nav#menu button{background:rgba(244,239,228,.1);color:#f4efe4;border-color:rgba(244,239,228,.3);text-align:start}
+nav#menu button[aria-current=true]{background:#f4efe4;color:#0f3b4c}
+.narrow{max-width:640px;margin-inline:auto}
+.pbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pb{background:var(--bg);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
+.bl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt{height:14px;background:var(--bg);border-radius:7px;overflow:hidden}.bt i{display:block;height:100%;background:var(--acc);border-radius:7px}
+.bv{color:var(--mute);font-size:13px;text-align:end}
+a{color:inherit}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}.stack td:empty{display:none}}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header><div class="row"><h1>Cowan Creek fishing log</h1><small id="clock"></small></div></header>
+<header><div class="row"><h1>Cowan Creek fishing log</h1><small id="clock"></small><button id="menuBtn" class="menuBtn" aria-expanded="false" aria-controls="menu">Menu</button></div><nav id="menu" hidden></nav></header>
 <main id="app"><p>Loading your log…</p></main>
 <dialog id="dlg"><form method="dialog" id="dlgForm"><div class="in" id="dlgBody"></div><div class="foot" id="dlgFoot"></div></form></dialog>
 
@@ -210,35 +227,70 @@ function legal(sp,len,t,fate){
 
 // ---------- views ----------
 let view='home',viewTrip=null;
+const PAGES=[['home','Log'],['trips','Past trips'],['stats','Stats & PBs'],['limits','Size & bag limits'],['backup','Backup & export']];
 function render(){
  const t=trip();
  if(view==='home'&&t)view='trip';
  if(view==='trip'&&!t)view='home';
- $('app').innerHTML=view==='trip'?tripView(t):view==='detail'?detailView(S.trips.find(x=>x.id===viewTrip)):homeView();
+ const v=view==='trip'?'home':view==='detail'?'trips':view;
+ $('menu').innerHTML=PAGES.map(([k,l])=>`<button data-act="go" data-v="${k}" aria-current="${k===v}">${k==='home'&&t?'Current trip':l}</button>`).join('');
+ $('app').innerHTML=view==='trip'?tripView(t):view==='detail'?detailView(S.trips.find(x=>x.id===viewTrip)):view==='trips'?tripsView():view==='stats'?statsView():view==='limits'?limitsView():view==='backup'?backupView():homeView();
 }
 function homeView(){
- const last=S.trips.slice().reverse();
- const totalFish=S.trips.reduce((a,t)=>a+t.spots.reduce((b,s)=>b+fishCount(s),0),0);
  const draft=S.draft||{method:'Boat',launch:'Apple Tree Bay',anglers:1,targets:[]};
  return `${memOnly?'<div class="banner">This browser won’t let the log save. Anything you enter is lost when you close it. Use the installed app link for real trips.</div>':''}
- <div class="cols"><section class="card"><h2>Start a trip</h2>
+ <section class="card narrow"><h2>Start a trip</h2>
   <label>How are you fishing?</label>${chips('d.method',METHODS,draft.method)}
   <div class="grid2"><div><label for="dLaunch">Launch point</label><input id="dLaunch" data-d="launch" value="${esc(draft.launch)}"></div>
   <div><label for="dAnglers">Anglers on board</label><input id="dAnglers" data-d="anglers" type="number" inputmode="numeric" min="1" max="8" value="${esc(draft.anglers)}"></div></div>
   <label>Target species (optional)</label>${chips('d.targets',SPECIES,draft.targets,true)}
   <div style="margin-top:16px"><button class="big pri" data-act="startTrip">Start trip</button></div>
-  <p class="mute">Stamps the time now. Then tap New spot each time you anchor or start a drift.</p></section>
- <section class="card"><h2>Your trips</h2>
-  <div class="stats"><div><b class="stat">${S.trips.length}</b><span>trips</span></div><div><b class="stat">${S.trips.reduce((a,t)=>a+t.spots.length,0)}</b><span>spot sessions</span></div><div><b class="stat">${totalFish}</b><span>fish</span></div></div>
-  ${last.length?last.map(t=>`<button class="tripRow" data-act="openTrip" data-id="${t.id}"><span>${esc(day(t.start))}<br><span class="mute">${t.spots.length} spots · ${dur(mins(t.start,t.end))}</span></span><span>${t.spots.reduce((a,s)=>a+fishCount(s),0)} fish</span></button>`).join(''):'<p class="mute">No trips yet. Blank trips are worth logging too: they tell the model where fish weren’t.</p>'}
- </section></div>
- <section class="card"><h2>Back up and export</h2>
+  <p class="mute">Stamps the time now. Then tap New spot each time you anchor or start a drift.</p></section>`;
+}
+function tripsView(){
+ const last=S.trips.filter(t=>t.end).reverse();
+ return `<section class="card"><h2>Past trips</h2>
+  ${last.length?last.map(t=>`<button class="tripRow" data-act="openTrip" data-id="${t.id}"><span>${esc(day(t.start))}<br><span class="mute">${t.spots.length} spots · ${dur(mins(t.start,t.end))}${t.rating?` · ${t.rating}/5`:''}</span></span><span>${t.spots.reduce((a,s)=>a+fishCount(s),0)} fish</span></button>`).join(''):'<p class="mute">No finished trips yet. Blank trips are worth logging too: they tell the model where fish weren’t.</p>'}</section>`;
+}
+function backupView(){
+ return `<section class="card"><h2>Backup and export</h2>
   <p class="mute">The log lives on this phone. ${persisted===true?'Chrome has agreed to keep it, but':'Phones can clear website storage, so'} export a backup after each trip. CSV opens in Excel or Google Sheets; JSON is the full record for the AI later and for restoring.</p>
   <div class="grid3"><button data-act="exp" data-k="catches">Catches CSV</button><button data-act="exp" data-k="spots">Spots CSV</button><button data-act="exp" data-k="json">Full backup JSON</button></div>
   <label for="imp">Restore or merge a backup</label><input id="imp" type="file" accept=".json,application/json">
-  <p class="mute">Saved spots: ${S.favs.length?S.favs.map(f=>esc(f.name)).join(', '):'none yet'}.</p>
- </section>`;
+  <h3>Saved spots</h3><p class="mute">${S.favs.length?S.favs.map(f=>esc(f.name)).join(', '):'None yet. Save one from the spot details while you fish.'}</p></section>`;
 }
+function limitsView(){
+ const rows=SPECIES.map(sp=>{const L=LIMITS[sp]||{};return `<tr><td><b>${esc(sp)}</b></td><td>${L.min&&L.max?`${L.min}–${L.max} cm`:L.min?`${L.min} cm min`:'None'}</td><td>${L.bag??'–'}</td><td>${esc(L.note||'')}</td></tr>`}).join('');
+ return `<section class="card"><h2>Size and bag limits</h2>
+  <p class="mute">NSW saltwater limits per person per day. Possession limit is generally twice the daily bag.</p>
+  <table class="stack"><thead><tr><th>Species</th><th>Legal size</th><th>Bag</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table>
+  <p class="mute" style="margin-top:12px">Checked December 2026 against the NSW DPIRD page (updated January 2026). Rules change and some areas have closures, so check <a href="https://www.dpird.nsw.gov.au/fishing/recreational/fishing-rules-and-regs/saltwater-bag-and-size-limits">the official limits</a> if in doubt. You need a NSW recreational fishing licence unless exempt.</p></section>`;
+}
+function statsView(){
+ const done=S.trips;const spots=done.flatMap(t=>t.spots.map(s=>({...s,trip:t})));
+ const evs=spots.flatMap(s=>s.events.map(e=>({...e,spot:s.name||'Unnamed spot',date:s.trip.start})));
+ const fish=evs.filter(e=>e.type==='catch'),bites=evs.length-fish.length;
+ const effort=s=>mins(s.start,s.end)/60;
+ const hrs=spots.reduce((a,s)=>a+effort(s),0);
+ if(!fish.length&&!spots.length)return `<section class="card"><h2>Stats and PBs</h2><p class="mute">Log a trip or two and your personal bests, best spots and catch rates show up here.</p></section>`;
+ const pbs=SPECIES.map(sp=>{const c=fish.filter(e=>e.species===sp);const best=c.filter(e=>e.length).sort((a,b)=>b.length-a.length)[0];return{sp,n:c.length,best}}).filter(x=>x.n);
+ const blanks=spots.filter(s=>s.end&&!fishCount(s)).length;
+ const bySpot={};for(const s of spots){const k=s.name||'Unnamed spot';const o=bySpot[k]=bySpot[k]||{k,f:0,h:0,n:0};o.f+=fishCount(s);o.h+=effort(s);o.n++}
+ const spotRows=Object.values(bySpot).filter(o=>o.h>=0.25).map(o=>({label:o.k,val:o.f/o.h,txt:`${(o.f/o.h).toFixed(1)}/h · ${o.f} fish in ${o.h.toFixed(1)} h`})).sort((a,b)=>b.val-a.val).slice(0,8);
+ const count=(arr,key)=>{const m={};for(const e of arr){const k=e[key]||'Not recorded';m[k]=(m[k]||0)+1}return Object.entries(m).map(([label,val])=>({label,val,txt:String(val)})).sort((a,b)=>b.val-a.val)};
+ const hours={};for(const e of fish){const h=new Date(e.time).getHours();hours[h]=(hours[h]||0)+1}
+ const hourRows=Object.keys(hours).map(Number).sort((a,b)=>a-b).map(h=>({label:`${String(h).padStart(2,'0')}:00`,val:hours[h],txt:String(hours[h])}));
+ const kept=fish.filter(e=>e.fate==='Kept').length;
+ return `<section class="card"><h2>Stats and PBs</h2>
+  <div class="stats"><div><b class="stat">${fish.length}</b><span>fish</span></div><div><b class="stat">${hrs?(fish.length/hrs).toFixed(1):'–'}</b><span>fish per hour</span></div><div><b class="stat">${hrs.toFixed(1)}</b><span>hours fished</span></div><div><b class="stat">${spots.length?Math.round(blanks/spots.length*100):0}%</b><span>blank spots</span></div><div><b class="stat">${fish.length+bites?Math.round(fish.length/(fish.length+bites)*100):0}%</b><span>bites landed</span></div><div><b class="stat">${kept}</b><span>kept</span></div></div></section>
+ <section class="card"><h2>Personal bests</h2>${pbs.length?`<div class="pbs">${pbs.map(x=>`<div class="pb"><span class="mute">${esc(x.sp)}</span><b class="stat">${x.best?esc(x.best.length)+' cm':'–'}</b><span class="mute">${x.best?`${esc(day(x.best.time))} · ${esc(x.best.spot)}${x.best.bait?' · '+esc(x.best.bait):''}`:'No length logged'}<br>${x.n} caught</span></div>`).join('')}</div>`:'<p class="mute">No fish yet.</p>'}</section>
+ <div class="cols"><section class="card"><h2>Best spots</h2><p class="mute">Fish per hour fished, spots with at least 15 minutes.</p>${bars(spotRows)}</section>
+ <section class="card"><h2>Catches by species</h2>${bars(count(fish,'species'))}</section>
+ <section class="card"><h2>Catches by bait</h2>${bars(count(fish,'bait'))}</section>
+ <section class="card"><h2>Time of day</h2><p class="mute">Fish caught in each hour.</p>${bars(hourRows)}</section></div>`;
+}
+function bars(rows){if(!rows.length)return '<p class="mute">Not enough data yet.</p>';const mx=Math.max(...rows.map(r=>r.val))||1;
+ return `<div class="bars">${rows.map(r=>`<div class="bar"><span class="bl">${esc(r.label)}</span><span class="bt"><i style="width:${Math.max(2,r.val/mx*100)}%"></i></span><span class="bv">${esc(r.txt)}</span></div>`).join('')}</div>`}
 function tripView(t){
  const s=openSpot(t);const ev=t.spots.flatMap(x=>x.events.map(e=>({...e,spot:x.name}))).reverse();
  const fish=ev.filter(e=>e.type==='catch').length,bites=ev.filter(e=>e.type==='bite').length;
@@ -276,7 +328,7 @@ function spotForm(s){
 }
 function detailView(t){
  if(!t){view='home';return homeView()}
- return `<button class="link" data-act="home">← All trips</button>
+ return `<button class="link" data-act="go" data-v="trips">← Past trips</button>
  <section class="card"><h2>${esc(day(t.start))}</h2><p class="mute">${esc(t.method)} from ${esc(t.launch)} · ${hm(t.start)} to ${hm(t.end)} · ${esc(t.anglers)} angler(s)${t.rating?` · rated ${t.rating} of 5`:''}${t.targets?.length?` · after ${esc(t.targets.join(', '))}`:''}</p>${t.notes?`<p>${esc(t.notes)}</p>`:''}
  ${t.spots.map(s=>{const c=s.cond||{},w=c.wx;return `<h3>${esc(s.name||'Unnamed spot')} · ${hm(s.start)} to ${hm(s.end)}</h3>
   <p class="mute">${fishCount(s)} fish, ${s.events.length-fishCount(s)} bites in ${dur(mins(s.start,s.end))} · ${esc([s.technique,(s.structure||[]).join('/'),s.depth!=null&&s.depth!==''?s.depth+' m':'',s.waterTemp?s.waterTemp+' °C water':'',s.clarity].filter(Boolean).join(' · '))}<br>
@@ -347,6 +399,7 @@ function setPath(path,v,multi){
  if(multi){const a=target[k]=target[k]||[];const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}else target[k]=target[k]===v?null:v;
  if(o!=='e')save();
 }
+$('menuBtn').addEventListener('click',()=>{const m=$('menu');m.hidden=!m.hidden;$('menuBtn').setAttribute('aria-expanded',String(!m.hidden))});
 document.addEventListener('click',async ev=>{
  const chip=ev.target.closest('[data-chips] button');
  if(chip){ev.preventDefault();const g=chip.parentElement,multi=g.dataset.multi==='1';setPath(g.dataset.chips,chip.dataset.v,multi);
@@ -370,10 +423,10 @@ document.addEventListener('click',async ev=>{
  else if(act==='endTrip'){openDialog(`<h2>End trip</h2><p class="mute">${s?'Your current spot will be closed too. ':''}Rate the day and add anything worth remembering.</p><label>Overall rating</label>${chips('x.rating',['1','2','3','4','5'],null)}<label for="tNotes">Notes</label><textarea id="tNotes" placeholder="e.g. Lots of baitfish near the moorings"></textarea>`,`<button type="button" data-act="close">Keep fishing</button><button type="button" class="pri" data-act="confirmEnd">End trip</button>`,{rating:null})}
  else if(act==='confirmEnd'){const r=$('dlgBody').querySelector('[data-chips="x.rating"] [aria-pressed=true]');t.rating=r?+r.dataset.v:null;t.notes=$('tNotes').value.trim();if(s)s.end=now();t.spots.forEach(derive);t.end=now();save();view='detail';viewTrip=t.id;closeDialog();fillWeather(t).then(n=>n&&render())}
  else if(act==='openTrip'){view='detail';viewTrip=b.dataset.id;render();scrollTo(0,0)}
- else if(act==='home'){view='home';render()}
+ else if(act==='go'){view=b.dataset.v;$('menu').hidden=true;$('menuBtn').setAttribute('aria-expanded','false');render();scrollTo(0,0)}
  else if(act==='fillWx'){const tt=S.trips.find(x=>x.id===b.dataset.id);b.textContent='Fetching…';const n=await fillWeather(tt);b.textContent=n?`Filled ${n} spot(s)`:'No signal or nothing to fill';if(n)setTimeout(render,800)}
  else if(act==='delTrip'){openDialog('<h2>Delete this trip?</h2><p>This removes it from the phone. Export a backup first if you might want it.</p>',`<button type="button" data-act="close">Keep it</button><button type="button" class="pri" data-act="reallyDel" data-id="${b.dataset.id}">Delete</button>`)}
- else if(act==='reallyDel'){S.trips=S.trips.filter(x=>x.id!==b.dataset.id);save();view='home';closeDialog()}
+ else if(act==='reallyDel'){S.trips=S.trips.filter(x=>x.id!==b.dataset.id);save();view='trips';closeDialog()}
  else if(act==='exp'){doExport(b.dataset.k)}
  else if(act==='copy'){try{await navigator.clipboard.writeText(exportText(b.dataset.k));b.textContent='Copied ✓'}catch(e){b.textContent='Copy blocked'}}
 });
