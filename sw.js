@@ -1,5 +1,5 @@
 // Offline cache for the fishing log. Bump VERSION when any file changes.
-const VERSION = 'fishlog-v10';
+const VERSION = 'fishlog-v11';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   ...['bream', 'dusky-flathead', 'sand-whiting', 'tailor', 'mulloway', 'kingfish', 'squid', 'garfish', 'yellowtail', 'mullet'].map(f => `./fish/${f}.svg`)];
 self.addEventListener('install', e => {
