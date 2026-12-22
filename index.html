@@ -130,10 +130,11 @@ dialog{border-radius:26px}
 @media(max-width:640px){dialog{margin:auto auto 0;width:100%;max-width:100%;border-radius:26px 26px 0 0}}
 #toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-140%);z-index:50;background:#0b3443;color:#fff;padding:12px 18px;border-radius:999px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:calc(100vw - 32px);text-align:center;pointer-events:none;opacity:0}
 #toast.on{transform:translate(-50%,0);opacity:1}
+#toast.rare{background:linear-gradient(135deg,#ffd45e,#ff9d2e);color:#0b3443;white-space:pre-line;border-radius:22px;width:max-content}
 #toast.pb{background:linear-gradient(135deg,#ff3d5a,#ffb23f)}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
 #fx .p{position:absolute;width:10px;height:10px;border-radius:50%}
-#fx .fish{position:absolute;font-size:0;width:90px;height:44px}
+#fx .fish{position:absolute;font-size:0}#fx .fish>*{width:100%;height:auto;display:block;filter:drop-shadow(0 8px 14px rgba(5,20,26,.35))}
 @media(prefers-reduced-motion:no-preference){
  .waves{animation:wave 9s linear infinite}
  @keyframes wave{to{transform:translateX(-50%)}}
@@ -186,6 +187,32 @@ const LIMITS={
  "Yellowtail":{bag:50,note:"Baitfish bag 50, shared with jack mackerel"},
  "Mullet":{min:30,bag:20,note:"Sea mullet 30 cm; poddy mullet under 15 cm are live bait only, bag 20"}
 };
+// Length range per species in cm, looked up Dec 2026. max = largest published size (NSW DPIRD unless noted),
+// rare = where the "rare catch" message starts (our estimate, roughly the top third), small = a little one.
+// Squid is hood (mantle) length. Garfish includes the beak. Yellowtail max is from NSW catch studies.
+const SIZES={
+ "Bream":{small:12,rare:40,max:60},
+ "Dusky flathead":{small:20,rare:80,max:150},
+ "Sand whiting":{small:12,rare:40,max:51},
+ "Tailor":{small:15,rare:60,max:120},
+ "Mulloway":{small:25,rare:120,max:180},
+ "Kingfish":{small:30,rare:100,max:200},
+ "Squid":{small:8,rare:35,max:50},
+ "Garfish":{small:12,rare:30,max:35},
+ "Yellowtail":{small:8,rare:30,max:35},
+ "Mullet":{small:12,rare:55,max:75}
+};
+// Well past the published maximum is more likely a typo than a record, so it gets no rare message.
+const isRare=(sp,len)=>{const z=SIZES[sp];return !!z&&len>=z.rare&&len<=z.max*1.1};
+// Picture width on screen: small fish 80px, up to 88% of the screen (at most 460px) at the species maximum.
+function fishWidth(sp,len){
+ const z=SIZES[sp],full=Math.min(innerWidth*.88,460),mid=80+(full-80)*.72;
+ if(!z||!len)return 80+(full-80)*.35;
+ const k=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a)));
+ return len<z.rare?80+(mid-80)*k(len,z.small,z.rare):mid+(full-mid)*k(len,z.rare,z.max);
+}
+// Loaded at start-up so the picture is ready the moment a catch is saved, even with weak signal.
+const FISH_ART=Object.fromEntries(SPECIES.map(sp=>{const i=new Image();i.alt='';i.src=`fish/${sp.toLowerCase().replace(/ /g,'-')}.svg`;return[sp,i]}));
 const BAITS=["Pilchard","Squid","Live yellowtail","Prawn","Soft plastic","Other"];
 const FATES=["Released","Kept","Live bait"];
 const TECH=["Anchored bait","Drifting","Lure casting","Trolling"];
@@ -477,23 +504,28 @@ async function doExport(kind){
 // ---------- fun stuff ----------
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let toastT;
-function toast(msg,cls){const t=$('toast');t.textContent=msg;t.className='on '+(cls||'');clearTimeout(toastT);toastT=setTimeout(()=>t.className=cls||'',2600)}
+function toast(msg,cls,ms=2600){const t=$('toast');t.textContent=msg;t.className='on '+(cls||'');clearTimeout(toastT);toastT=setTimeout(()=>t.className=cls||'',ms)}
 const CHEERS=['Nice one!','Get in!','Fish on board!','Beauty!','Cracker!'];
 function celebrate(e,pb){
  try{navigator.vibrate?.(e.type==='catch'?(pb?[60,40,60,40,120]:[50,30,80]):30)}catch(x){}
  if(e.type==='bite'){toast('Bite logged. It’s down there!');return}
  const name=(e.species||'Fish').toLowerCase();
- toast(pb?`New PB! ${e.length} cm ${name}`:`${CHEERS[Math.floor(Math.random()*CHEERS.length)]} ${e.species?name:'Fish'}${e.length?' '+e.length+' cm':''}`,pb?'pb':'');
+ const rare=isRare(e.species,+e.length);
+ if(rare)toast(`Rare catch!${pb?' And a new PB!':''}\n${e.length} cm is right up there for ${name}`,'rare',4500);
+ else toast(pb?`New PB! ${e.length} cm ${name}`:`${CHEERS[Math.floor(Math.random()*CHEERS.length)]} ${e.species?name:'Fish'}${e.length?' '+e.length+' cm':''}`,pb?'pb':'');
  if(calm)return;
- const fx=$('fx'),W=innerWidth,H=innerHeight,cols=pb?['#ff3d5a','#ffb23f','#2fbf71','#5ad1ff','#fff']:['#9fe3dc','#5ad1ff','#ffffff'];
- const n=pb?70:26;
+ const fx=$('fx'),W=innerWidth,H=innerHeight,cols=pb||rare?['#ff3d5a','#ffb23f','#2fbf71','#5ad1ff','#fff']:['#9fe3dc','#5ad1ff','#ffffff'];
+ const n=rare?110:pb?70:26;
  for(let i=0;i<n;i++){const p=document.createElement('i');p.className='p';const x=W/2,y=H*.55,a=Math.random()*Math.PI*2,v=(pb?260:160)+Math.random()*200;
   p.style.cssText=`left:${x}px;top:${y}px;background:${cols[i%cols.length]};${pb?'':'border:2px solid rgba(255,255,255,.8);background:transparent;'}width:${6+Math.random()*10}px;height:${6+Math.random()*10}px`;
   fx.append(p);p.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${Math.cos(a)*v}px,${Math.sin(a)*v-(pb?120:200)}px) scale(.4)`,opacity:0}],{duration:900+Math.random()*700,easing:'cubic-bezier(.2,.8,.3,1)'}).onfinish=()=>p.remove()}
  const f=document.createElement('div');f.className='fish';
- f.innerHTML='<svg viewBox="0 0 90 44" width="90" height="44"><path d="M8 22c14-16 40-18 58-4l18-12v32l-18-12C48 40 22 38 8 22z" fill="#ffb23f"/><circle cx="22" cy="19" r="3" fill="#0b3443"/></svg>';
- f.style.cssText=`top:${H*.3}px;left:0`;fx.append(f);
- f.animate([{transform:`translate(${W+20}px,20px) scaleX(1)`},{transform:`translate(${W/2-45}px,-30px) rotate(-10deg)`},{transform:'translate(-120px,10px)'}],{duration:1500,easing:'ease-in-out'}).onfinish=()=>f.remove();
+ const art=FISH_ART[e.species],drawn=art&&art.complete&&art.naturalWidth,w=drawn?fishWidth(e.species,+e.length):90;
+ if(drawn)f.append(art);else f.innerHTML='<svg viewBox="0 0 90 44" width="90" height="44"><path d="M8 22c14-16 40-18 58-4l18-12v32l-18-12C48 40 22 38 8 22z" fill="#ffb23f"/><circle cx="22" cy="19" r="3" fill="#0b3443"/></svg>';
+ f.style.cssText=`top:${H*.38-w/4}px;left:0;width:${w}px;height:${w/2}px`;fx.append(f);
+ // swim in from the right, hang in the middle long enough to be seen, then swim off
+ const mid=W/2-w/2;
+ f.animate([{transform:`translate(${W+20}px,20px)`,easing:'ease-out'},{transform:`translate(${mid+12}px,-10px) rotate(-5deg)`,offset:.3},{transform:`translate(${mid-12}px,0) rotate(3deg)`,offset:.7,easing:'ease-in'},{transform:`translate(${-w-30}px,10px)`}],{duration:rare?3600:2200,easing:'ease-in-out'}).onfinish=()=>f.remove();
 }
 document.addEventListener('pointerdown',ev=>{const b=ev.target.closest('button.big');if(!b||calm)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),i=document.createElement('span');i.className='ripple';i.style.cssText=`width:${d}px;height:${d}px;left:${ev.clientX-r.left-d/2}px;top:${ev.clientY-r.top-d/2}px`;b.append(i);setTimeout(()=>i.remove(),650)});
 function countUp(){if(calm)return;document.querySelectorAll('.enter b.stat').forEach(el=>{const m=el.textContent.match(/^(\d+(?:\.\d+)?)(.*)$/);if(!m)return;const to=+m[1],dec=(m[1].split('.')[1]||'').length,suf=m[2],t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/700),v=to*(1-Math.pow(1-k,3));el.textContent=v.toFixed(dec)+suf;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}

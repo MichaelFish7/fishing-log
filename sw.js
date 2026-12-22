@@ -1,6 +1,7 @@
 // Offline cache for the fishing log. Bump VERSION when any file changes.
-const VERSION = 'fishlog-v7';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const VERSION = 'fishlog-v8';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
+  ...['bream', 'dusky-flathead', 'sand-whiting', 'tailor', 'mulloway', 'kingfish', 'squid', 'garfish', 'yellowtail', 'mullet'].map(f => `./fish/${f}.svg`)];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
