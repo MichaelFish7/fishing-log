@@ -1,5 +1,5 @@
 // Offline cache for the fishing log. Bump VERSION when any file changes.
-const VERSION = 'fishlog-v4';
+const VERSION = 'fishlog-v5';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

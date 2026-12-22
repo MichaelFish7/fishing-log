@@ -74,6 +74,8 @@ td,th{text-align:start;padding:6px 4px;border-top:1px solid var(--line);vertical
 .menuBtn{background:transparent;color:#f4efe4;border-color:rgba(244,239,228,.5)}
 @media(max-width:420px){header h1{font-size:25px}}
 nav#menu[hidden]{display:none}
+.addrow{display:flex;gap:8px;margin-top:8px}.addrow input{flex:1}.addrow button{flex:none}
+label .sm{min-height:0;padding:0 0 0 8px;font-size:14px;float:inline-end}
 nav#menu{max-width:1100px;margin:12px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 nav#menu button{background:rgba(244,239,228,.1);color:#f4efe4;border-color:rgba(244,239,228,.3);text-align:start}
 nav#menu button[aria-current=true]{background:#f4efe4;color:#0f3b4c}
@@ -195,7 +197,7 @@ const BITEDEPTH=["Bottom","Mid-water","Surface"];
 const KEY="cowanLog.v1";
 
 // ---------- storage ----------
-let S={trips:[],favs:[],ver:1};
+let S={trips:[],favs:[],launches:['Apple Tree Bay'],ver:1};
 let memOnly=false;
 try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){memOnly=true}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){memOnly=true}};
@@ -297,7 +299,9 @@ function legal(sp,len,t,fate){
 }
 
 // ---------- views ----------
-let view='home',viewTrip=null;
+let view='home',viewTrip=null,launchEdit=false;
+if(!Array.isArray(S.launches))S.launches=['Apple Tree Bay'];
+const getDraft=()=>S.draft=Object.assign({method:'Boat',launch:S.launches[0]||'',custom:!S.launches.length,anglers:1,targets:[]},S.draft||{});
 const PAGES=[['home','Log'],['trips','Past trips'],['stats','Stats & PBs'],['limits','Size & bag limits'],['backup','Backup & export']];
 let lastView=null;
 function render(){
@@ -310,12 +314,15 @@ function render(){
  if(view!==lastView){$('app').classList.remove('enter');void $('app').offsetWidth;$('app').classList.add('enter');lastView=view;countUp()}else $('app').classList.remove('enter');
 }
 function homeView(){
- const draft=S.draft||{method:'Boat',launch:'Apple Tree Bay',anglers:1,targets:[]};
+ const draft=getDraft();
  return `${memOnly?'<div class="banner">This browser won’t let the log save. Anything you enter is lost when you close it. Use the installed app link for real trips.</div>':''}
  <section class="card narrow"><h2>Start a trip</h2>
   <label>How are you fishing?</label>${chips('d.method',METHODS,draft.method)}
-  <div class="grid2"><div><label for="dLaunch">Launch point</label><input id="dLaunch" data-d="launch" value="${esc(draft.launch)}"></div>
-  <div><label for="dAnglers">Anglers on board</label><input id="dAnglers" data-d="anglers" type="number" inputmode="numeric" min="1" max="8" value="${esc(draft.anglers)}"></div></div>
+  <label>Launch point <button type="button" class="link sm" data-act="editLaunch">${launchEdit?'Done':'Edit favourites'}</button></label>
+  <div class="chips">${S.launches.map(l=>`<button type="button" data-act="${launchEdit?'delLaunch':'pickLaunch'}" data-v="${esc(l)}" aria-pressed="${!launchEdit&&!draft.custom&&draft.launch===l}">${launchEdit?'✕ ':''}${esc(l)}</button>`).join('')}${launchEdit?'':`<button type="button" data-act="pickLaunch" data-v="" aria-pressed="${!!draft.custom}">Other…</button>`}</div>
+  ${draft.custom&&!launchEdit?`<div class="addrow"><input id="dLaunch" data-d="launch" value="${esc(draft.launch||'')}" placeholder="Type a launch point" aria-label="Launch point"><button type="button" data-act="saveLaunch" ${S.launches.length>=10?'disabled':''}>★ Save</button></div>`:''}
+  ${launchEdit?'<p class="mute">Tap a launch to remove it. Use Other… to add new ones, up to 10.</p>':''}
+  <label>Anglers on board</label>${chips('d.anglers',['1','2','3','4','5'],String(draft.anglers||1))}
   <label>Target species (optional)</label>${chips('d.targets',SPECIES,draft.targets,true)}
   <div style="margin-top:16px"><button class="big pri" data-act="startTrip">Start trip</button></div>
   <p class="mute">Stamps the time now. Then tap New spot each time you anchor or start a drift.</p></section>`;
@@ -491,7 +498,7 @@ function countUp(){if(calm)return;document.querySelectorAll('.enter b.stat').for
 // ---------- events ----------
 function setPath(path,v,multi){
  const [o,k]=path.split('.');const t=trip();const s=openSpot(t);
- const target=o==='d'?(S.draft=S.draft||{method:'Boat',launch:'Apple Tree Bay',anglers:1,targets:[]}):o==='s'?s:o==='e'?dlgCtx?.e:null;
+ const target=o==='d'?getDraft():o==='s'?s:o==='e'?dlgCtx?.e:null;
  if(!target)return;
  if(multi){const a=target[k]=target[k]||[];const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}else target[k]=target[k]===v?null:v;
  if(o!=='e')save();
@@ -506,7 +513,11 @@ document.addEventListener('click',async ev=>{
   showLegal();return}
  const b=ev.target.closest('[data-act]');if(!b||b.tagName==='DETAILS')return;
  const act=b.dataset.act;let t=trip();let s=openSpot(t);
- if(act==='startTrip'){const d=S.draft||{};const nt={id:uid(),start:now(),end:null,method:d.method||'Boat',launch:d.launch||'Apple Tree Bay',anglers:+d.anglers||1,targets:d.targets||[],spots:[]};S.trips.push(nt);S.draft={method:nt.method,launch:nt.launch,anglers:nt.anglers,targets:[]};save();view='trip';render()}
+ if(act==='startTrip'){const d=S.draft||{};const nt={id:uid(),start:now(),end:null,method:d.method||'Boat',launch:(d.launch||'').trim()||'Not recorded',anglers:+d.anglers||1,targets:d.targets||[],spots:[]};S.trips.push(nt);S.draft={method:nt.method,launch:nt.launch,custom:!S.launches.includes(nt.launch),anglers:nt.anglers,targets:[]};save();view='trip';render()}
+ else if(act==='pickLaunch'){const d=getDraft();if(b.dataset.v){d.launch=b.dataset.v;d.custom=false}else{d.custom=true;d.launch=''}save();render();if(d.custom)$('dLaunch')?.focus()}
+ else if(act==='saveLaunch'){const d=S.draft||{};const v=(d.launch||'').trim();if(v&&!S.launches.includes(v)&&S.launches.length<10){S.launches.push(v);d.custom=false;save();render();toast(`★ ${v} saved`)}}
+ else if(act==='editLaunch'){launchEdit=!launchEdit;render()}
+ else if(act==='delLaunch'){S.launches=S.launches.filter(x=>x!==b.dataset.v);if(S.draft&&S.draft.launch===b.dataset.v){S.draft.launch=S.launches[0]||'';S.draft.custom=!S.launches.length}save();render()}
  else if(act==='newSpot'){if(s){s.end=now();derive(s)}const prev=s;const ns={id:uid(),start:now(),end:null,lat:null,lon:null,events:[],technique:prev?.technique||null,structure:[],detailsOpen:false,cond:{}};t.spots.push(ns);save();render();stamp(ns,()=>{matchFav(ns);derive(ns)})}
  else if(act==='endSpot'){s.end=now();derive(s);save();render()}
  else if(act==='regps'){stamp(s,()=>derive(s))}
@@ -533,7 +544,7 @@ document.addEventListener('toggle',ev=>{if(ev.target.matches?.('details[data-act
 function readDlg(){const c=dlgCtx;if(!c)return;$('dlgBody').querySelectorAll('[data-e]').forEach(i=>{const k=i.dataset.e;c.e[k]=i.type==='number'?(i.value===''?null:+i.value):i.value.trim()||null})}
 document.addEventListener('input',ev=>{
  const i=ev.target;
- if(i.dataset.d){S.draft=S.draft||{};S.draft[i.dataset.d]=i.value;save()}
+ if(i.dataset.d){getDraft();S.draft[i.dataset.d]=i.value;save()}
  else if(i.dataset.s){const s=openSpot(trip());if(!s)return;const k=i.dataset.s;s[k]=i.type==='number'?(i.value===''?null:+i.value):i.value;if(k==='name')matchFav(s,true);save()}
  else if(i.dataset.e){readDlg();showLegal()}
 });
