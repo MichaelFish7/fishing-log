@@ -87,11 +87,81 @@ nav#menu button[aria-current=true]{background:#f4efe4;color:#0f3b4c}
 .bv{color:var(--mute);font-size:13px;text-align:end}
 a{color:inherit}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}.stack td:empty{display:none}}
+
+/* ---------- v3 look: fresher, with motion ---------- */
+:root{--bg:light-dark(#eef3f2,#071a21);--card:light-dark(#ffffff,#0f2b35);--line:light-dark(#dbe6e4,#1d4452);--sand:light-dark(#e6efe9,#173a46);--acc:#ff5a36;--acc2:#ffb23f;--deep:#0b3443}
+body{font-size:16px}
+header{position:relative;background:linear-gradient(170deg,#0b3443 0%,#0f5566 60%,#137a86 100%);padding:16px 16px 34px;overflow:hidden}
+header .row{position:relative;z-index:1}
+header h1{display:flex;align-items:center;gap:12px;font-size:28px;letter-spacing:.2px}
+header h1 em{font-style:normal;color:#9fe3dc}
+@media(max-width:520px){header h1{font-size:26px}header h1 em{display:block;font-size:18px;letter-spacing:.5px}}
+.logo{flex:none;width:48px;height:48px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px rgba(255,255,255,.25),0 6px 16px rgba(0,0,0,.3)}
+.logo img{width:100%;height:100%;object-fit:cover;display:block}
+.sky i{position:absolute;border-radius:50%;background:rgba(255,255,255,.08);width:180px;height:180px;right:-40px;top:-70px}
+.sky i:nth-child(2){width:90px;height:90px;right:120px;top:-30px;background:rgba(255,178,63,.18)}
+.sky i:nth-child(3){width:260px;height:260px;left:-120px;bottom:-200px}
+.waves{position:absolute;left:0;bottom:-1px;width:200%;height:28px;z-index:0}
+.waves .w1{fill:rgba(255,255,255,.12)}.waves .w2{fill:var(--bg)}
+.menuBtn{border-radius:999px;backdrop-filter:blur(6px);background:rgba(255,255,255,.12)}
+nav#menu button{border-radius:14px;backdrop-filter:blur(6px)}
+.card{border:0;border-radius:22px;box-shadow:0 1px 2px rgba(10,40,50,.06),0 8px 24px rgba(10,40,50,.08)}
+:root[data-theme=dark] .card{box-shadow:0 8px 24px rgba(0,0,0,.35)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .card{box-shadow:0 8px 24px rgba(0,0,0,.35)}}
+button{border-radius:14px}
+button.pri{background:linear-gradient(135deg,#ff6a3d,#ff3d5a);border:0;box-shadow:0 6px 18px rgba(255,74,60,.35)}
+button.deep{background:linear-gradient(135deg,#0f5566,#0b3443);border:0;box-shadow:0 6px 18px rgba(11,52,67,.35)}
+button.big{min-height:76px;border-radius:20px;font-size:24px}
+.chips button{background:var(--sand);border-color:transparent}
+.chips button[aria-pressed=true]{background:linear-gradient(135deg,#0f5566,#0b3443);color:#fff}
+input,select,textarea{border-radius:14px;background:var(--sand);border-color:transparent}
+.stat{font-size:38px;background:linear-gradient(135deg,var(--ink),#137a86);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gps{border-radius:14px;display:flex;align-items:center;gap:8px}
+.gps::before{content:"";width:10px;height:10px;border-radius:50%;background:#2fbf71;flex:none}
+.gps.bad::before{background:#fff}
+.live{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--acc);margin-inline-end:8px;vertical-align:middle}
+.pb{border-radius:18px;background:linear-gradient(160deg,var(--sand),transparent)}
+.bt{height:16px;border-radius:8px}.bt i{transform-origin:left;background:linear-gradient(90deg,#ff3d5a,#ff6a3d,#ffb23f);border-radius:8px}
+dialog{border-radius:26px}
+@media(max-width:640px){dialog{margin:auto auto 0;width:100%;max-width:100%;border-radius:26px 26px 0 0}}
+#toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-140%);z-index:50;background:#0b3443;color:#fff;padding:12px 18px;border-radius:999px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:calc(100vw - 32px);text-align:center;pointer-events:none;opacity:0}
+#toast.on{transform:translate(-50%,0);opacity:1}
+#toast.pb{background:linear-gradient(135deg,#ff3d5a,#ffb23f)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+#fx .p{position:absolute;width:10px;height:10px;border-radius:50%}
+#fx .fish{position:absolute;font-size:0;width:90px;height:44px}
+@media(prefers-reduced-motion:no-preference){
+ .waves{animation:wave 9s linear infinite}
+ @keyframes wave{to{transform:translateX(-50%)}}
+ .enter>*{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+ .enter>*:nth-child(2){animation-delay:.06s}.enter>*:nth-child(3){animation-delay:.12s}.enter>*:nth-child(4){animation-delay:.18s}.enter>*:nth-child(5){animation-delay:.24s}
+ .enter .cols>*{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}.enter .cols>*:nth-child(2){animation-delay:.08s}.enter .cols>*:nth-child(3){animation-delay:.16s}.enter .cols>*:nth-child(4){animation-delay:.24s}
+ @keyframes rise{from{opacity:0;transform:translateY(16px)}}
+ .enter .bt i{animation:grow .9s cubic-bezier(.2,.8,.2,1) both .2s}
+ @keyframes grow{from{transform:scaleX(0)}}
+ .enter .pb{animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+ @keyframes pop{from{opacity:0;transform:scale(.85)}}
+ button{transition:transform .12s,box-shadow .2s,background .2s}
+ button:active{transform:scale(.95)}
+ .chips button[aria-pressed=true]{animation:chip .25s cubic-bezier(.3,1.6,.5,1)}
+ @keyframes chip{50%{transform:scale(1.08)}}
+ .live{animation:pulse 1.6s ease-out infinite}
+ @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,90,54,.6)}100%{box-shadow:0 0 0 12px rgba(255,90,54,0)}}
+ #toast{transition:transform .45s cubic-bezier(.3,1.5,.5,1),opacity .3s}
+ dialog[open]{animation:sheet .35s cubic-bezier(.2,.9,.2,1)}
+ @keyframes sheet{from{transform:translateY(40px);opacity:0}}
+ nav#menu:not([hidden]) button{animation:rise .3s both}
+ nav#menu button:nth-child(2){animation-delay:.03s}nav#menu button:nth-child(3){animation-delay:.06s}nav#menu button:nth-child(4){animation-delay:.09s}nav#menu button:nth-child(5){animation-delay:.12s}
+ .ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.5);transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
+ @keyframes rip{to{transform:scale(4);opacity:0}}
+}
+button.big{position:relative;overflow:hidden}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header><div class="row"><h1>Cowan Creek fishing log</h1><small id="clock"></small><button id="menuBtn" class="menuBtn" aria-expanded="false" aria-controls="menu">Menu</button></div><nav id="menu" hidden></nav></header>
+<header><div class="sky" aria-hidden="true"><i></i><i></i><i></i></div><div class="row"><h1><span class="logo"><img src="icon-192.png" alt=""></span><span class="ttl">Cowan Creek <em>fishing log</em></span></h1><small id="clock"></small><button id="menuBtn" class="menuBtn" aria-expanded="false" aria-controls="menu">Menu</button></div><nav id="menu" hidden></nav><svg class="waves" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><path class="w1" d="M0 20 Q75 0 150 20 T300 20 T450 20 T600 20 T750 20 T900 20 T1050 20 T1200 20 T1350 20 T1500 20 T1650 20 T1800 20 T1950 20 T2100 20 T2250 20 T2400 20 V40 H0Z"/><path class="w2" d="M0 24 Q100 8 200 24 T400 24 T600 24 T800 24 T1000 24 T1200 24 T1400 24 T1600 24 T1800 24 T2000 24 T2200 24 T2400 24 V40 H0Z"/></svg></header>
+<div id="fx" aria-hidden="true"></div><div id="toast" role="status" aria-live="polite"></div>
 <main id="app"><p>Loading your log…</p></main>
 <dialog id="dlg"><form method="dialog" id="dlgForm"><div class="in" id="dlgBody"></div><div class="foot" id="dlgFoot"></div></form></dialog>
 
@@ -229,6 +299,7 @@ function legal(sp,len,t,fate){
 // ---------- views ----------
 let view='home',viewTrip=null;
 const PAGES=[['home','Log'],['trips','Past trips'],['stats','Stats & PBs'],['limits','Size & bag limits'],['backup','Backup & export']];
+let lastView=null;
 function render(){
  const t=trip();
  if(view==='home'&&t)view='trip';
@@ -236,6 +307,7 @@ function render(){
  const v=view==='trip'?'home':view==='detail'?'trips':view;
  $('menu').innerHTML=PAGES.map(([k,l])=>`<button data-act="go" data-v="${k}" aria-current="${k===v}">${k==='home'&&t?'Current trip':l}</button>`).join('');
  $('app').innerHTML=view==='trip'?tripView(t):view==='detail'?detailView(S.trips.find(x=>x.id===viewTrip)):view==='trips'?tripsView():view==='stats'?statsView():view==='limits'?limitsView():view==='backup'?backupView():homeView();
+ if(view!==lastView){$('app').classList.remove('enter');void $('app').offsetWidth;$('app').classList.add('enter');lastView=view;countUp()}else $('app').classList.remove('enter');
 }
 function homeView(){
  const draft=S.draft||{method:'Boat',launch:'Apple Tree Bay',anglers:1,targets:[]};
@@ -295,7 +367,7 @@ function bars(rows){if(!rows.length)return '<p class="mute">Not enough data yet.
 function tripView(t){
  const s=openSpot(t);const ev=t.spots.flatMap(x=>x.events.map(e=>({...e,spot:x.name}))).reverse();
  const fish=ev.filter(e=>e.type==='catch').length,bites=ev.filter(e=>e.type==='bite').length;
- const left=s?`<section class="card"><h2>${esc(s.name||'Spot '+t.spots.length)}</h2>
+ const left=s?`<section class="card"><h2><span class="live"></span>${esc(s.name||'Spot '+t.spots.length)}</h2>
    <div class="stats"><div><b class="stat">${dur(mins(s.start))}</b><span>here since ${hm(s.start)}</span></div><div><b class="stat">${fishCount(s)}</b><span>fish here</span></div><div><b class="stat">${s.events.length-fishCount(s)}</b><span>bites</span></div></div>
    <div class="gps ${gpsState.bad&&s.lat==null?'bad':''}">${s.lat!=null?`Position ${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}${s.acc?` ±${s.acc} m`:''}`:esc(gpsState.msg||'No position yet')}</div>
    <div class="actions"><button class="big pri" data-act="catch">Fish caught</button><button class="big deep" data-act="bite">Bite</button></div>
@@ -392,6 +464,30 @@ async function doExport(kind){
   `<button type="button" data-act="copy" data-k="${kind}">Copy all</button><button type="button" class="pri" data-act="close">Done</button>`);
 }
 
+
+// ---------- fun stuff ----------
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let toastT;
+function toast(msg,cls){const t=$('toast');t.textContent=msg;t.className='on '+(cls||'');clearTimeout(toastT);toastT=setTimeout(()=>t.className=cls||'',2600)}
+const CHEERS=['Nice one!','Get in!','Fish on board!','Beauty!','Cracker!'];
+function celebrate(e,pb){
+ try{navigator.vibrate?.(e.type==='catch'?(pb?[60,40,60,40,120]:[50,30,80]):30)}catch(x){}
+ if(e.type==='bite'){toast('Bite logged. It’s down there!');return}
+ const name=(e.species||'Fish').toLowerCase();
+ toast(pb?`New PB! ${e.length} cm ${name}`:`${CHEERS[Math.floor(Math.random()*CHEERS.length)]} ${e.species?name:'Fish'}${e.length?' '+e.length+' cm':''}`,pb?'pb':'');
+ if(calm)return;
+ const fx=$('fx'),W=innerWidth,H=innerHeight,cols=pb?['#ff3d5a','#ffb23f','#2fbf71','#5ad1ff','#fff']:['#9fe3dc','#5ad1ff','#ffffff'];
+ const n=pb?70:26;
+ for(let i=0;i<n;i++){const p=document.createElement('i');p.className='p';const x=W/2,y=H*.55,a=Math.random()*Math.PI*2,v=(pb?260:160)+Math.random()*200;
+  p.style.cssText=`left:${x}px;top:${y}px;background:${cols[i%cols.length]};${pb?'':'border:2px solid rgba(255,255,255,.8);background:transparent;'}width:${6+Math.random()*10}px;height:${6+Math.random()*10}px`;
+  fx.append(p);p.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${Math.cos(a)*v}px,${Math.sin(a)*v-(pb?120:200)}px) scale(.4)`,opacity:0}],{duration:900+Math.random()*700,easing:'cubic-bezier(.2,.8,.3,1)'}).onfinish=()=>p.remove()}
+ const f=document.createElement('div');f.className='fish';
+ f.innerHTML='<svg viewBox="0 0 90 44" width="90" height="44"><path d="M8 22c14-16 40-18 58-4l18-12v32l-18-12C48 40 22 38 8 22z" fill="#ffb23f"/><circle cx="22" cy="19" r="3" fill="#0b3443"/></svg>';
+ f.style.cssText=`top:${H*.3}px;left:0`;fx.append(f);
+ f.animate([{transform:`translate(${W+20}px,20px) scaleX(1)`},{transform:`translate(${W/2-45}px,-30px) rotate(-10deg)`},{transform:'translate(-120px,10px)'}],{duration:1500,easing:'ease-in-out'}).onfinish=()=>f.remove();
+}
+document.addEventListener('pointerdown',ev=>{const b=ev.target.closest('button.big');if(!b||calm)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),i=document.createElement('span');i.className='ripple';i.style.cssText=`width:${d}px;height:${d}px;left:${ev.clientX-r.left-d/2}px;top:${ev.clientY-r.top-d/2}px`;b.append(i);setTimeout(()=>i.remove(),650)});
+function countUp(){if(calm)return;document.querySelectorAll('.enter b.stat').forEach(el=>{const m=el.textContent.match(/^(\d+(?:\.\d+)?)(.*)$/);if(!m)return;const to=+m[1],dec=(m[1].split('.')[1]||'').length,suf=m[2],t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/700),v=to*(1-Math.pow(1-k,3));el.textContent=v.toFixed(dec)+suf;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}
 // ---------- events ----------
 function setPath(path,v,multi){
  const [o,k]=path.split('.');const t=trip();const s=openSpot(t);
@@ -417,7 +513,8 @@ document.addEventListener('click',async ev=>{
  else if(act==='fav'){if(!s.name||s.lat==null){openDialog('<h2>Name it first</h2><p>Give the spot a name and make sure it has a position, then save it as a favourite.</p>','<button type="button" class="pri" data-act="close">OK</button>');return}S.favs=S.favs.filter(f=>f.name!==s.name);S.favs.push({name:s.name,lat:s.lat,lon:s.lon});save();b.textContent='Saved ✓'}
  else if(act==='catch'||act==='bite'){const e={id:uid(),type:act,time:now(),lat:s.lat,lon:s.lon,bait:lastBait(t),fate:act==='catch'?'Released':null};getPos().then(p=>{if(p){e.lat=p.lat;e.lon=p.lon;save()}});catchDialog(e,true)}
  else if(act==='saveEv'){const c=dlgCtx;readDlg();if(c.e.type==='catch'&&c.e.fate&&c.e.fate!=='Released'&&c.e.species&&!b.dataset.sure){const r=legal(c.e.species,+c.e.length||0,c.isNew?c.t:{spots:c.t.spots.map(x=>({events:x.events.filter(y=>y!==c.e)}))},c.e.fate);if(!r.ok){$('legal').textContent='Check before keeping: '+r.msg+'. Tap Save again to log it anyway.';b.dataset.sure=1;b.textContent='Save anyway';return}}
-  if(c.isNew){(openSpot(c.t)||c.t.spots[c.t.spots.length-1]).events.push(c.e)}save();closeDialog()}
+  let pb=false;if(c.isNew&&c.e.type==='catch'&&c.e.species&&c.e.length){const prev=S.trips.flatMap(x=>x.spots.flatMap(y=>y.events)).filter(y=>y.type==='catch'&&y.species===c.e.species&&y.length);pb=prev.length>0&&c.e.length>Math.max(...prev.map(y=>y.length))}
+  if(c.isNew){(openSpot(c.t)||c.t.spots[c.t.spots.length-1]).events.push(c.e)}save();closeDialog();if(c.isNew)celebrate(c.e,pb)}
  else if(act==='cancelEv'||act==='close'){closeDialog()}
  else if(act==='delEv'){const c=dlgCtx;for(const x of c.t.spots)x.events=x.events.filter(y=>y!==c.e);save();closeDialog()}
  else if(act==='editEv'){const all=S.trips.flatMap(x=>x.spots.flatMap(y=>y.events));const e=all.find(x=>x.id===b.dataset.id);if(e)catchDialog(e,false)}
