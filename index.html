@@ -75,6 +75,7 @@ td,th{text-align:start;padding:6px 4px;border-top:1px solid var(--line);vertical
 @media(max-width:420px){header h1{font-size:25px}}
 nav#menu[hidden]{display:none}
 .addrow{display:flex;gap:8px;margin-top:8px}.addrow input{flex:1}.addrow button{flex:none}
+label.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;margin-top:14px}label.chk input{width:22px;height:22px;min-height:0}
 label .sm{min-height:0;padding:0 0 0 8px;font-size:14px;float:inline-end}
 nav#menu{max-width:1100px;margin:12px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 nav#menu button{background:rgba(244,239,228,.1);color:#f4efe4;border-color:rgba(244,239,228,.3);text-align:start}
@@ -226,7 +227,7 @@ const BITEDEPTH=["Bottom","Mid-water","Surface"];
 const KEY="cowanLog.v1";
 
 // ---------- storage ----------
-let S={trips:[],favs:[],launches:['Apple Tree Bay'],ver:1};
+let S={trips:[],favs:[],launches:['Apple Tree Bay'],pbs:[],ver:1};
 let memOnly=false;
 try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){memOnly=true}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){memOnly=true}};
@@ -330,6 +331,7 @@ function legal(sp,len,t,fate){
 // ---------- views ----------
 let view='home',viewTrip=null,launchEdit=false;
 if(!Array.isArray(S.launches))S.launches=['Apple Tree Bay'];
+if(!Array.isArray(S.pbs))S.pbs=[];
 const getDraft=()=>S.draft=Object.assign({method:'Boat',launch:S.launches[0]||'',custom:!S.launches.length,anglers:1,targets:[]},S.draft||{});
 const PAGES=[['home','Log'],['trips','Past trips'],['stats','Stats & PBs'],['limits','Size & bag limits'],['backup','Backup & export']];
 let lastView=null;
@@ -366,7 +368,9 @@ function backupView(){
   <p class="mute">The log lives on this phone. ${persisted===true?'Chrome has agreed to keep it, but':'Phones can clear website storage, so'} export a backup after each trip. CSV opens in Excel or Google Sheets; JSON is the full record for the AI later and for restoring.</p>
   <div class="grid3"><button data-act="exp" data-k="catches">Catches CSV</button><button data-act="exp" data-k="spots">Spots CSV</button><button data-act="exp" data-k="json">Full backup JSON</button></div>
   <label for="imp">Restore or merge a backup</label><input id="imp" type="file" accept=".json,application/json">
-  <h3>Saved spots</h3><p class="mute">${S.favs.length?S.favs.map(f=>esc(f.name)).join(', '):'None yet. Save one from the spot details while you fish.'}</p></section>`;
+  <h3>Saved spots</h3><p class="mute">${S.favs.length?S.favs.map(f=>esc(f.name)).join(', '):'None yet. Save one from the spot details while you fish.'}</p></section>
+ <section class="card"><h2>Clear test data</h2><p class="mute">Deletes every trip, spot and catch on this phone, for a fresh start after testing. Your launch points and the PBs you entered by hand are kept.</p>
+  <button class="danger" data-act="clearAll" ${S.trips.length?'':'disabled'}>Clear all trips (${S.trips.length})</button></section>`;
 }
 function limitsView(){
  const rows=SPECIES.map(sp=>{const L=LIMITS[sp]||{};return `<tr><td><b>${esc(sp)}</b></td><td>${L.min&&L.max?`${L.min}–${L.max} cm`:L.min?`${L.min} cm min`:'None'}</td><td>${L.bag??'–'}</td><td>${esc(L.note||'')}</td></tr>`}).join('');
@@ -381,7 +385,7 @@ function statsView(){
  const fish=evs.filter(e=>e.type==='catch'),bites=evs.length-fish.length;
  const effort=s=>mins(s.start,s.end)/60;
  const hrs=spots.reduce((a,s)=>a+effort(s),0);
- if(!fish.length&&!spots.length)return `<section class="card"><h2>Stats and PBs</h2><p class="mute">Log a trip or two and your personal bests, best spots and catch rates show up here.</p></section>`;
+ if(!fish.length&&!spots.length)return `<section class="card"><h2>Stats and PBs</h2><p class="mute">Log a trip or two and your best spots and catch rates show up here.</p></section>${pbSection(fish)}`;
  const pbs=SPECIES.map(sp=>{const c=fish.filter(e=>e.species===sp);const best=c.filter(e=>e.length).sort((a,b)=>b.length-a.length)[0];return{sp,n:c.length,best}}).filter(x=>x.n);
  const blanks=spots.filter(s=>s.end&&!fishCount(s)).length;
  const bySpot={};for(const s of spots){const k=s.name||'Unnamed spot';const o=bySpot[k]=bySpot[k]||{k,f:0,h:0,n:0};o.f+=fishCount(s);o.h+=effort(s);o.n++}
@@ -392,11 +396,18 @@ function statsView(){
  const kept=fish.filter(e=>e.fate==='Kept').length;
  return `<section class="card"><h2>Stats and PBs</h2>
   <div class="stats"><div><b class="stat">${fish.length}</b><span>fish</span></div><div><b class="stat">${hrs?(fish.length/hrs).toFixed(1):'–'}</b><span>fish per hour</span></div><div><b class="stat">${hrs.toFixed(1)}</b><span>hours fished</span></div><div><b class="stat">${spots.length?Math.round(blanks/spots.length*100):0}%</b><span>blank spots</span></div><div><b class="stat">${fish.length+bites?Math.round(fish.length/(fish.length+bites)*100):0}%</b><span>bites landed</span></div><div><b class="stat">${kept}</b><span>kept</span></div></div></section>
- <section class="card"><h2>Personal bests</h2>${pbs.length?`<div class="pbs">${pbs.map(x=>`<div class="pb"><span class="mute">${esc(x.sp)}</span><b class="stat">${x.best?esc(x.best.length)+' cm':'–'}</b><span class="mute">${x.best?`${esc(day(x.best.time))} · ${esc(x.best.spot)}${x.best.bait?' · '+esc(x.best.bait):''}`:'No length logged'}<br>${x.n} caught</span></div>`).join('')}</div>`:'<p class="mute">No fish yet.</p>'}</section>
+ ${pbSection(fish)}
  <div class="cols"><section class="card"><h2>Best spots</h2><p class="mute">Fish per hour fished, spots with at least 15 minutes.</p>${bars(spotRows)}</section>
  <section class="card"><h2>Catches by species</h2>${bars(count(fish,'species'))}</section>
  <section class="card"><h2>Catches by bait</h2>${bars(count(fish,'bait'))}</section>
  <section class="card"><h2>Time of day</h2><p class="mute">Fish caught in each hour.</p>${bars(hourRows)}</section></div>`;
+}
+function pbSection(fish){
+ const cands=sp=>[...fish.filter(e=>e.species===sp&&e.length).map(e=>({length:+e.length,time:e.time,spot:e.spot,bait:e.bait})),...S.pbs.filter(p=>p.species===sp).map(p=>({length:+p.length,time:p.date,spot:p.place||'',bait:p.bait,manual:true}))];
+ const rows=SPECIES.map(sp=>{const c=cands(sp);const best=c.sort((a,b)=>b.length-a.length)[0];return{sp,n:fish.filter(e=>e.species===sp).length,best}}).filter(x=>x.best||x.n);
+ return `<section class="card"><h2>Personal bests</h2>${rows.length?`<div class="pbs">${rows.map(x=>`<div class="pb"><span class="mute">${esc(x.sp)}</span><b class="stat">${x.best?esc(x.best.length)+' cm':'–'}</b><span class="mute">${x.best?`${esc(day(x.best.time))}${x.best.spot?' · '+esc(x.best.spot):''}${x.best.bait?' · '+esc(x.best.bait):''}${x.best.manual?' · entered':''}`:'No length logged'}<br>${x.n} logged in the app</span></div>`).join('')}</div>`:'<p class="mute">No PBs yet. Add the ones you already have so the app knows what to beat.</p>'}
+ <div style="margin-top:12px"><button data-act="addPb">+ Add a PB from before</button></div>
+ ${S.pbs.length?`<h3>PBs you entered</h3><ul class="log">${S.pbs.slice().sort((a,b)=>a.species<b.species?-1:1).map(p=>`<li><span class="d"><b>${esc(p.species)}</b> ${esc(p.length)} cm<br><span class="mute">${esc(day(p.date))}${p.place?' · '+esc(p.place):''}${p.bait?' · '+esc(p.bait):''}</span></span><button class="link danger" data-act="delPb" data-id="${esc(p.id)}">Remove</button></li>`).join('')}</ul>`:''}</section>`;
 }
 function bars(rows){if(!rows.length)return '<p class="mute">Not enough data yet.</p>';const mx=Math.max(...rows.map(r=>r.val))||1;
  return `<div class="bars">${rows.map(r=>`<div class="bar"><span class="bl">${esc(r.label)}</span><span class="bt"><i style="width:${Math.max(2,r.val/mx*100)}%"></i></span><span class="bv">${esc(r.txt)}</span></div>`).join('')}</div>`}
@@ -480,7 +491,7 @@ const csvCell=v=>{v=v==null?'':Array.isArray(v)?v.join('|'):String(v);return /["
 function spotRow(t,s){const c=s.cond||{},w=c.wx||{};return{trip_id:t.id,trip_start:t.start,method:t.method,launch:t.launch,anglers:t.anglers,trip_rating:t.rating,spot_id:s.id,spot_name:s.name,spot_start:s.start,spot_end:s.end,effort_min:s.end?mins(s.start,s.end):'',lat:s.lat,lon:s.lon,gps_acc_m:s.acc,technique:s.technique,structure:s.structure,depth_m:s.depth,water_temp_c:s.waterTemp,clarity:s.clarity,surface:s.surface,traffic:s.traffic,fish_count:fishCount(s),bite_count:s.events.length-fishCount(s),min_from_sunrise:c.minFromSunrise,min_to_sunset:c.minToSunset,moon_phase:c.moonPhase,moon_illum_pct:c.moonIllum,month:c.month,weekday:c.weekday,air_temp_c:w.airTemp,pressure_hpa:w.pressure,pressure_24h_change:w.pressure24hChange,wind_kmh:w.windKmh,gust_kmh:w.gustKmh,wind_dir_deg:w.windDir,cloud_pct:w.cloud,rain_24h_mm:w.rain24h,rain_72h_mm:w.rain72h,rain_7d_mm:w.rain7d,tide_stage:c.tideStage,tide_height_m:c.tideHeight}}
 function toCSV(rows){if(!rows.length)return'';const k=Object.keys(rows[0]);return k.join(',')+'\n'+rows.map(r=>k.map(x=>csvCell(r[x])).join(',')).join('\n')}
 function exportText(kind){
- if(kind==='json')return JSON.stringify({app:'cowan-creek-fishing-log',schema:1,exported:now(),trips:S.trips,favourites:S.favs},null,1);
+ if(kind==='json')return JSON.stringify({app:'cowan-creek-fishing-log',schema:1,exported:now(),trips:S.trips,favourites:S.favs,launches:S.launches,manualPBs:S.pbs},null,1);
  const rows=[];
  for(const t of S.trips)for(const s of t.spots){
   if(kind==='spots')rows.push(spotRow(t,s));
@@ -571,7 +582,7 @@ document.addEventListener('click',async ev=>{
  else if(act==='fav'){if(!s.name||s.lat==null){openDialog('<h2>Name it first</h2><p>Give the spot a name and make sure it has a position, then save it as a favourite.</p>','<button type="button" class="pri" data-act="close">OK</button>');return}S.favs=S.favs.filter(f=>f.name!==s.name);S.favs.push({name:s.name,lat:s.lat,lon:s.lon});save();b.textContent='Saved ✓'}
  else if(act==='catch'||act==='bite'){const e={id:uid(),type:act,time:now(),lat:s.lat,lon:s.lon,bait:lastBait(t),fate:act==='catch'?'Released':null};getPos().then(p=>{if(p){e.lat=p.lat;e.lon=p.lon;save()}});catchDialog(e,true)}
  else if(act==='saveEv'){const c=dlgCtx;readDlg();if(c.e.type==='catch'&&c.e.fate&&c.e.fate!=='Released'&&c.e.species&&!b.dataset.sure){const r=legal(c.e.species,+c.e.length||0,c.isNew?c.t:{spots:c.t.spots.map(x=>({events:x.events.filter(y=>y!==c.e)}))},c.e.fate);if(!r.ok){$('legal').textContent='Check before keeping: '+r.msg+'. Tap Save again to log it anyway.';b.dataset.sure=1;b.textContent='Save anyway';return}}
-  let pb=false;if(c.isNew&&c.e.type==='catch'&&c.e.species&&c.e.length){const prev=S.trips.flatMap(x=>x.spots.flatMap(y=>y.events)).filter(y=>y.type==='catch'&&y.species===c.e.species&&y.length);pb=prev.length>0&&c.e.length>Math.max(...prev.map(y=>y.length))}
+  let pb=false;if(c.isNew&&c.e.type==='catch'&&c.e.species&&c.e.length){const prev=S.trips.flatMap(x=>x.spots.flatMap(y=>y.events)).filter(y=>y.type==='catch'&&y.species===c.e.species&&y.length);const man=S.pbs.filter(y=>y.species===c.e.species).map(y=>({length:+y.length}));prev.push(...man);pb=prev.length>0&&c.e.length>Math.max(...prev.map(y=>y.length))}
   if(c.isNew){(openSpot(c.t)||c.t.spots[c.t.spots.length-1]).events.push(c.e)}save();closeDialog();if(c.isNew)celebrate(c.e,pb)}
  else if(act==='cancelEv'||act==='close'){closeDialog()}
  else if(act==='delEv'){const c=dlgCtx;for(const x of c.t.spots)x.events=x.events.filter(y=>y!==c.e);save();closeDialog()}
@@ -582,6 +593,15 @@ document.addEventListener('click',async ev=>{
  else if(act==='go'){view=b.dataset.v;$('menu').hidden=true;$('menuBtn').setAttribute('aria-expanded','false');render();scrollTo(0,0)}
  else if(act==='fillWx'){const tt=S.trips.find(x=>x.id===b.dataset.id);b.textContent='Fetching…';const n=await fillWeather(tt);b.textContent=n?`Filled ${n} spot(s)`:'No signal or nothing to fill';if(n)setTimeout(render,800)}
  else if(act==='delTrip'){openDialog('<h2>Delete this trip?</h2><p>This removes it from the phone. Export a backup first if you might want it.</p>',`<button type="button" data-act="close">Keep it</button><button type="button" class="pri" data-act="reallyDel" data-id="${b.dataset.id}">Delete</button>`)}
+ else if(act==='clearAll'){if(trip()){openDialog('<h2>Finish your trip first</h2><p>A trip is still running. End it before clearing.</p>','<button type="button" class="pri" data-act="close">OK</button>');return}
+  openDialog(`<h2>Clear ${S.trips.length===1?"your 1 trip":"all "+S.trips.length+" trips"}?</h2><p>This deletes every trip, spot and catch on this phone and can’t be undone. Export a Full backup JSON first if you might want any of it.</p><label class="chk"><input type="checkbox" id="clrSpots"> Also clear saved fishing spots (${S.favs.length})</label><p class="mute">Launch points and PBs you entered by hand are kept.</p>`,`<button type="button" data-act="close">Cancel</button><button type="button" class="pri" data-act="reallyClear">Delete all trips</button>`)}
+ else if(act==='reallyClear'){const alsoSpots=$('clrSpots')?.checked;const n=S.trips.length;S.trips=S.trips.filter(t=>!t.end);if(alsoSpots)S.favs=[];save();closeDialog();toast(`Cleared ${n} trips. Fresh start!`)}
+ else if(act==='addPb'){openDialog(`<h2>Add a PB from before</h2><label>Species</label>${chips('x.species',SPECIES,null)}<div class="grid2"><div><label for="pLen">Length (cm)</label><input id="pLen" type="number" inputmode="decimal" step="0.5"></div><div><label for="pDate">Date caught</label><input id="pDate" type="date" value="${new Date().toLocaleDateString('en-CA')}"></div></div><label for="pPlace">Where (optional)</label><input id="pPlace" placeholder="e.g. Coal and Candle Creek"><label>Bait or lure (optional)</label>${chips('x.bait',BAITS,null)}<p id="pbErr" class="legal bad"></p>`,`<button type="button" data-act="close">Cancel</button><button type="button" class="pri" data-act="savePb">Save PB</button>`)}
+ else if(act==='savePb'){const g=k=>$('dlgBody').querySelector(`[data-chips="${k}"] [aria-pressed=true]`)?.dataset.v||null;const sp=g('x.species'),len=+$('pLen').value,date=$('pDate').value;
+  if(!sp||!len||!date){$('pbErr').textContent='Pick a species and enter the length and date.';return}
+  S.pbs=S.pbs.filter(p=>p.species!==sp||+p.length>=len?true:false);
+  S.pbs.push({id:uid(),species:sp,length:len,date:new Date(date+'T12:00:00').toISOString(),place:$('pPlace').value.trim()||null,bait:g('x.bait')});save();closeDialog();toast(`${sp} PB saved: ${len} cm`)}
+ else if(act==='delPb'){S.pbs=S.pbs.filter(p=>p.id!==b.dataset.id);save();render()}
  else if(act==='reallyDel'){S.trips=S.trips.filter(x=>x.id!==b.dataset.id);save();view='trips';closeDialog()}
  else if(act==='exp'){doExport(b.dataset.k)}
  else if(act==='copy'){try{await navigator.clipboard.writeText(exportText(b.dataset.k));b.textContent='Copied ✓'}catch(e){b.textContent='Copy blocked'}}
@@ -598,7 +618,7 @@ document.addEventListener('input',ev=>{
 document.addEventListener('change',ev=>{
  if(ev.target.id!=='imp'||!ev.target.files[0])return;
  ev.target.files[0].text().then(txt=>{const j=JSON.parse(txt);let n=0;for(const t of j.trips||[])if(!S.trips.some(x=>x.id===t.id)){S.trips.push(t);n++}
-  for(const f of j.favourites||[])if(!S.favs.some(x=>x.name===f.name))S.favs.push(f);S.trips.sort((a,b)=>a.start<b.start?-1:1);save();render();
+  for(const f of j.favourites||[])if(!S.favs.some(x=>x.name===f.name))S.favs.push(f);for(const l of j.launches||[])if(!S.launches.includes(l)&&S.launches.length<10)S.launches.push(l);for(const p of j.manualPBs||[])if(!S.pbs.some(x=>x.id===p.id))S.pbs.push(p);S.trips.sort((a,b)=>a.start<b.start?-1:1);save();render();
   openDialog(`<h2>Restored</h2><p>Added ${n} trip(s). Trips already on the phone were left as they were.</p>`,'<button type="button" class="pri" data-act="close">OK</button>')})
  .catch(()=>openDialog('<h2>That file didn’t load</h2><p>Pick a Full backup JSON exported from this app.</p>','<button type="button" class="pri" data-act="close">OK</button>'));
 });
